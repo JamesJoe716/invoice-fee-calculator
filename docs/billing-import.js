@@ -1,4 +1,4 @@
-import { parseBillingText } from "./billing-text.js?v=2";
+import { parseBillingText } from "./billing-text.js?v=3";
 
 function valuesForMethod(fields, method) {
   const { orderAmount, invoiceAmount, ...values } = fields;
@@ -12,7 +12,7 @@ function valuesForMethod(fields, method) {
   return values;
 }
 
-export function enableBillingImport({ calculator, billingForm, formatAmount, render }) {
+export function enableBillingImport({ calculator, billingForm, plans, formatAmount, render }) {
   const find = id => document.getElementById(id);
   const source = find("billing-source");
   const status = find("import-status");
@@ -21,11 +21,18 @@ export function enableBillingImport({ calculator, billingForm, formatAmount, ren
   const targets = {
     name: find("billing-name"), tax: find("billing-tax"), item: find("billing-item"),
     quantity: find("billing-quantity"), note: find("billing-note"), amount: find("amount"),
-    method: calculator.elements.method,
+    method: calculator.elements.method, platform: calculator.elements.platform, plan: calculator.elements.plan,
     seal: calculator.querySelector('[value="明细盖章"]'),
     special: calculator.querySelector('[value="专票"]')
   };
-  const names = { name: "名称", tax: "税号", item: "品名", quantity: "数量", note: "备注", seal: "明细盖章", special: "专票" };
+  const names = { name: "名称", tax: "税号", item: "品名", quantity: "数量", note: "备注", seal: "明细盖章", special: "专票", plan: "会员类型" };
+  const membershipKey = name => name.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const memberships = new Map();
+  for (const [plan, tier] of Object.entries(plans)) {
+    for (const [platform, name] of Object.entries(tier.names)) {
+      memberships.set(membershipKey(platform + name), { platform, plan });
+    }
+  }
   const imported = new Map();
   let buyer = {};
   let version = 0;
@@ -46,6 +53,10 @@ export function enableBillingImport({ calculator, billingForm, formatAmount, ren
   }
 
   function forgetManualEdit(event) {
+    if (event.target.name === "platform" || event.target.name === "plan") {
+      imported.delete("platform");
+      imported.delete("plan");
+    }
     for (const [key, field] of Object.entries(targets)) {
       if (field === event.target || (key === "method" && event.target.name === "method")) imported.delete(key);
     }
@@ -53,8 +64,19 @@ export function enableBillingImport({ calculator, billingForm, formatAmount, ren
   calculator.addEventListener("input", forgetManualEdit);
   billingForm.addEventListener("input", forgetManualEdit);
 
+  function parse(text, fromImage = false) {
+    const result = parseBillingText(text, formatAmount, fromImage);
+    const { membership, ...fields } = result.fields;
+    if (membership) {
+      const selection = memberships.get(membershipKey(membership));
+      if (selection) Object.assign(fields, selection);
+      else result.message += "请手动选择会员平台和档位。";
+    }
+    return { fields, message: result.message };
+  }
+
   function apply(text, beforeImage) {
-    const { fields, message } = parseBillingText(text, formatAmount, Boolean(beforeImage));
+    const { fields, message } = parse(text, Boolean(beforeImage));
     if (!Object.keys(fields).length) {
       status.textContent = message || "未识别到开票资料，可以给名称、税号或金额加上标签再试。";
       return;
@@ -64,6 +86,10 @@ export function enableBillingImport({ calculator, billingForm, formatAmount, ren
     if (changed.has("amount") || changed.has("method")) {
       changed.add("amount");
       changed.add("method");
+    }
+    if (changed.has("platform") || changed.has("plan")) {
+      changed.add("platform");
+      changed.add("plan");
     }
     if (changed.has("name") || changed.has("tax")) {
       status.textContent = "识别期间抬头或税号已被修改。已保留你的填写，可以重新粘贴。";
@@ -144,12 +170,12 @@ export function enableBillingImport({ calculator, billingForm, formatAmount, ren
     const text = clipboard.getData("text/plain");
     const imageItem = Array.from(clipboard.items || []).find(item => item.type.startsWith("image/"));
     const file = imageItem?.getAsFile() || Array.from(clipboard.files || []).find(item => item.type.startsWith("image/"));
-    if (file && (!text.trim() || !Object.keys(parseBillingText(text, formatAmount).fields).length)) {
+    if (file && (!text.trim() || !Object.keys(parse(text).fields).length)) {
       event.preventDefault();
       useImage(file);
     } else if (text.trim()) {
       if (directField) {
-        const result = parseBillingText(text, formatAmount);
+        const result = parse(text);
         if (Object.keys(result.fields).length < 2 && !result.message) return;
       }
       event.preventDefault();

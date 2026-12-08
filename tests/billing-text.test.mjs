@@ -5,6 +5,13 @@ import { parseBillingText } from "../docs/billing-text.js";
 // Amount normalization is supplied by the calculator. These cases exercise field recognition.
 const parse = text => parseBillingText(text, value => /^\d+(?:\.\d{2})?$/.test(value) ? value : "");
 
+test("keeps the membership separate from the editable invoice item in a copied form", () => {
+  const source = "品名：信息服务费\n数量：2\n会员类型：Gemini Ultra 20x\n是否需要专票：否\n总金额：100.00";
+  assert.deepEqual(parse(source).fields, {
+    item: "信息服务费", quantity: "2", membership: "Gemini Ultra 20x", special: "否", invoiceAmount: "100.00"
+  });
+});
+
 test("keeps bank and contact details out of the invoice fields", () => {
   const source = [
     "名称：示例学院", "统一社会信用代码：TEST000000000001",

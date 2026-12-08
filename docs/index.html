@@ -73,6 +73,11 @@
     fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     legend, .field-label { font-weight: 720; font-size: 1.05rem; letter-spacing: .01em; }
     legend { padding: 0; margin-bottom: .73rem; }
+    .platforms, .extras { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
+    .platform {
+      display: flex; align-items: center; justify-content: center; gap: .55rem;
+      min-height: 2.8rem; padding: .45rem .65rem; border-radius: .66rem; font-weight: 650;
+    }
     .plans { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
     .choice { position: relative; display: block; min-width: 0; cursor: pointer; }
     .radio {
@@ -96,7 +101,6 @@
     .radio:checked + .option .check { display: grid; place-items: center; }
     .check::before { content: ""; width: .34rem; height: .18rem; border: solid white; border-width: 0 0 1.5px 1.5px; transform: translateY(-.05rem) rotate(-45deg); }
     .methods { display: grid; gap: .46rem; }
-    .extras { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
     .extra {
       display: flex; align-items: center; gap: .55rem; min-height: 2.8rem; padding: .55rem .7rem;
       border: 1px solid var(--line); border-radius: .66rem; cursor: pointer; font-weight: 600;
@@ -243,7 +247,12 @@
     .dialog-bar { display: flex; justify-content: space-between; align-items: center; gap: .7rem; margin-bottom: 1rem; }
     .dialog-bar h2 { font-size: 1.38rem; }
     .close { min-height: 2.6rem; border-radius: .5rem; padding: .3rem .7rem; background: var(--mint); border: 1px solid var(--line); color: var(--accent); font-size: .9rem; }
-    .rule-rates { padding: .65rem .85rem; background: var(--mint); color: var(--forest); border-radius: .55rem; font-size: .91rem; font-weight: 600; }
+    .rule-rates {
+      width: 100%; padding: .5rem .85rem; border-spacing: 0; background: var(--mint);
+      color: var(--forest); border-radius: .55rem; font-size: .94rem;
+    }
+    .rule-rates th, .rule-rates td { padding: .25rem .1rem; text-align: left; }
+    .rule-rates th:last-child, .rule-rates td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
     .rule { padding: .95rem 0; border-bottom: 1px solid var(--line); }
     .rule h3 { font-size: 1rem; margin: 0 0 .15rem; }
     .rule p, .rounding { color: var(--muted); font-size: .94rem; }
@@ -288,7 +297,20 @@
     <div class="layout">
       <form class="entry-panel" id="calculator" aria-label="开票条件" novalidate>
         <fieldset>
-          <legend>会员类型</legend>
+          <legend>会员平台</legend>
+          <div class="platforms">
+            <label class="choice">
+              <input class="radio" type="radio" name="platform" value="GPT" checked>
+              <span class="platform option"><i class="dot" aria-hidden="true"></i>GPT 会员</span>
+            </label>
+            <label class="choice">
+              <input class="radio" type="radio" name="platform" value="Gemini">
+              <span class="platform option"><i class="dot" aria-hidden="true"></i>Gemini 会员</span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>会员档位</legend>
           <div class="plans">
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="plus" checked>
@@ -358,7 +380,7 @@
             </div>
             <div class="seam" aria-hidden="true"></div>
             <dl class="lines">
-              <div><dt>会员类型</dt><dd id="plan-summary">Plus</dd></div>
+              <div><dt>会员类型</dt><dd id="plan-summary">GPT Plus</dd></div>
               <div><dt>开票方式</dt><dd id="method-summary">只开订单金额</dd></div>
               <div><dt>附加开票要求</dt><dd id="extras-summary">无</dd></div>
               <div><dt>合计补费比例</dt><dd id="rate-summary">7%</dd></div>
@@ -427,7 +449,7 @@
         </div>
         <div class="billing-message">
           <label for="billing-preview" class="message-label">发送预览</label>
-          <textarea class="message-preview" id="billing-preview" rows="9" readonly></textarea>
+          <textarea class="message-preview" id="billing-preview" rows="10" readonly></textarea>
           <button class="copy" id="billing-copy" type="submit"><i class="copy-icon" aria-hidden="true"></i><span id="billing-copy-label">复制开票资料</span></button>
           <p class="copy-feedback" id="billing-status" role="status"></p>
         </div>
@@ -437,7 +459,10 @@
   </main>
   <dialog id="rules" aria-labelledby="rules-title">
     <div class="dialog-bar"><h2 id="rules-title">计算规则</h2><button type="button" class="close" id="close-rules">关闭</button></div>
-    <p class="rule-rates" id="rule-rates"></p>
+    <table class="rule-rates" aria-label="对应会员档位的基础补费比例">
+      <thead><tr><th scope="col">GPT 会员</th><th scope="col">Gemini 会员</th><th scope="col">基础补费</th></tr></thead>
+      <tbody id="rule-rates"></tbody>
+    </table>
     <div class="rule"><h3>附加开票要求</h3><p>在会员基础补费比例上，明细盖章加 2 个百分点，专票加 2 个百分点。以下三种开票方式都按合计补费比例计算。</p></div>
     <div class="rule"><h3>只开订单金额</h3><p>开票金额等于订单金额。应补费用 = 订单金额 × 补费比例。</p></div>
     <div class="rule"><h3>补费也算进发票</h3><p>开票金额 = 订单金额 ÷（1 − 补费比例）。应补费用 = 开票金额 − 订单金额。</p></div>
@@ -447,9 +472,9 @@
   <script>
     "use strict";
     const plans = {
-      plus: { name: "Plus", rate: 7, orderExample: "140", invoiceExample: "200" },
-      pro5: { name: "Pro 5x", rate: 6, orderExample: "610", invoiceExample: "800" },
-      pro20: { name: "Pro 20x", rate: 5, orderExample: "1010", invoiceExample: "1200" }
+      plus: { names: { GPT: "Plus", Gemini: "Pro" }, rate: 7, orderExample: "140", invoiceExample: "200" },
+      pro5: { names: { GPT: "Pro 5x", Gemini: "Ultra 5x" }, rate: 6, orderExample: "610", invoiceExample: "800" },
+      pro20: { names: { GPT: "Pro 20x", Gemini: "Ultra 20x" }, rate: 5, orderExample: "1010", invoiceExample: "1200" }
     };
     const methods = {
       order: "只开订单金额",
@@ -459,6 +484,7 @@
     const numberFormat = new Intl.NumberFormat("zh-CN");
     const byId = id => document.getElementById(id);
     const form = byId("calculator");
+    const planInputs = Array.from(form.querySelectorAll('input[name="plan"]'));
     const amount = byId("amount");
     const extraOptions = Array.from(form.querySelectorAll('input[name="extra"]'));
     const pointsPerExtra = 2;
@@ -505,8 +531,14 @@
       return method === "specified" ? plan.invoiceExample : plan.orderExample;
     }
 
+    function membershipName() {
+      const platform = form.elements.platform.value;
+      return platform + " " + plans[form.elements.plan.value].names[platform];
+    }
+
     function renderBilling() {
       const lines = billingFields.map(field => field.labels[0].textContent + "：" + (field.value.trim() || "待填写"));
+      lines.push("会员类型：" + membershipName());
       for (const option of extraOptions) {
         lines.push("是否需要" + option.value + "：" + (option.checked ? "是" : "否"));
       }
@@ -522,7 +554,12 @@
 
     let copyText = "";
     function render() {
+      const platform = form.elements.platform.value;
+      for (const input of planInputs) {
+        input.labels[0].querySelector("strong").textContent = plans[input.value].names[platform];
+      }
       const plan = plans[form.elements.plan.value];
+      const membership = membershipName();
       const method = form.elements.method.value;
       const selectedExtras = extraOptions.filter(option => option.checked);
       const rate = plan.rate + selectedExtras.length * pointsPerExtra;
@@ -543,7 +580,7 @@
       byId("invoice").textContent = invoice;
       byId("invoice").classList.toggle("long", invoice.length > 12);
       byId("fee").textContent = fee;
-      byId("plan-summary").textContent = plan.name;
+      byId("plan-summary").textContent = membership;
       byId("method-summary").textContent = methods[method];
       byId("extras-summary").textContent = extrasText;
       byId("rate-summary").textContent = rate + "%";
@@ -553,7 +590,7 @@
       byId("manual-copy").hidden = true;
       copy.disabled = !result;
       copyText = result ? [
-        plan.name + "（补费 " + rate + "%） · " + methods[method],
+        membership + "（补费 " + rate + "%） · " + methods[method],
         "附加开票要求：" + extrasText,
         label + "：" + money(cents) + " 元",
         "开票金额：" + invoice + " 元",
@@ -636,7 +673,12 @@
       if (copied) byId("billing-copy-label").textContent = "已复制开票资料";
       billingStatus.textContent = copied ? "可以粘贴发给开票人了。" : "请长按或选中预览中的文字复制。";
     });
-    byId("rule-rates").textContent = "基础补费比例　" + Object.values(plans).map(plan => plan.name + " " + plan.rate + "%").join("　/　");
+    for (const plan of Object.values(plans)) {
+      const row = byId("rule-rates").insertRow();
+      for (const value of [plan.names.GPT, plan.names.Gemini, plan.rate + "%"]) {
+        row.insertCell().textContent = value;
+      }
+    }
     byId("open-rules").addEventListener("click", () => {
       if (typeof rules.showModal === "function") rules.showModal();
       else rules.setAttribute("open", "");
@@ -656,10 +698,11 @@
     render();
   </script>
   <script type="module">
-    import { enableBillingImport } from "./billing-import.js?v=2";
+    import { enableBillingImport } from "./billing-import.js?v=3";
     enableBillingImport({
       calculator: form,
       billingForm,
+      plans,
       render,
       formatAmount(value) {
         const cents = parseCents(value);
