@@ -62,3 +62,13 @@ test("does not merge two customers into one invoice", () => {
   assert.deepEqual(result.fields, {});
   assert.match(result.message, /多组/);
 });
+
+test("OCR label fragments near a stray digit do not overwrite the default item", () => {
+  const source = "Bh\n\n7,\n\ni\n\n示例科技有限公司\n\n税号 : 913101151234567890\n\n订单金额 : 140.00";
+  const fromImage = text => parseBillingText(text, v => /^\d+(?:\.\d{2})?$/.test(v) ? v : "", true);
+  assert.deepEqual(fromImage(source).fields, {
+    name: "示例科技有限公司", tax: "913101151234567890", orderAmount: "140.00"
+  });
+  assert.deepEqual(fromImage("技术服务费\n624.75").fields, { item: "技术服务费", amount: "624.75" });
+  assert.equal(fromImage("品名：AI\n订单金额：12").fields.item, "AI");
+});

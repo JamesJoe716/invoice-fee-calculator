@@ -168,13 +168,19 @@ export function parseBillingText(source, formatAmount, fromImage = false) {
       inferred.name.add(line);
     } else if (amount) {
       inferred.amount.add(amount);
-      if (looksLikeItem(previous) && !taxNumber(previous)) inferred.item.add(previous);
+      // OCR sometimes splits a label into a few Latin characters and a digit.
+      // Only trust a neighbouring line as an unlabelled screenshot item when
+      // it reads like a product. Explicit labels and pasted text stay flexible.
+      if (looksLikeItem(previous) && !taxNumber(previous) && (!fromImage || product.test(previous))) {
+        inferred.item.add(previous);
+      }
     } else if (looksLikeItem(line) && product.test(line)) {
       inferred.item.add(line);
     }
     previous = line;
   }
   for (const [field, values] of Object.entries(inferred)) {
+    if (field === "amount" && (found.has("orderAmount") || found.has("invoiceAmount"))) continue;
     if (!found.has(field) && values.size) found.set(field, values);
   }
 

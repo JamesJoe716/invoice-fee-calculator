@@ -1,4 +1,4 @@
-import { parseBillingText } from "./billing-text.js?v=3";
+import { parseBillingText } from "./billing-text.js?v=4";
 
 function valuesForMethod(fields, method) {
   const { orderAmount, invoiceAmount, ...values } = fields;
@@ -12,7 +12,16 @@ function valuesForMethod(fields, method) {
   return values;
 }
 
-export function enableBillingImport({ calculator, billingForm, plans, formatAmount, render }) {
+export function prepareImport(current, fields, defaults) {
+  // Compare against the live fields, including edits made outside the paste box.
+  const key = value => value.normalize("NFKC").replace(/\s/g, "").toUpperCase();
+  const switched = ["name", "tax"].some(field =>
+    fields[field] && current[field].trim() && key(fields[field]) !== key(current[field]));
+  const incoming = valuesForMethod(fields, switched ? defaults.method : current.method);
+  return { switched, values: switched ? { ...defaults, ...incoming } : incoming };
+}
+
+export function enableBillingImport({ calculator, billingForm, plans, formatAmount, onImport, setBusy }) {
   const find = id => document.getElementById(id);
   const source = find("billing-source");
   const status = find("import-status");
@@ -33,8 +42,13 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
       memberships.set(membershipKey(platform + name), { platform, plan });
     }
   }
-  const imported = new Map();
-  let buyer = {};
+  const snapshot = () => Object.fromEntries(Object.keys(targets).map(key => [key, read(key)]));
+  // Default form values can differ from a browser-restored draft.
+  const defaults = Object.fromEntries(Object.entries(targets).map(([key, field]) => {
+    if (field.type === "checkbox") return [key, field.defaultChecked ? "是" : "否"];
+    if (field instanceof RadioNodeList) return [key, Array.from(field).find(input => input.defaultChecked).value];
+    return [key, field.defaultValue];
+  }));
   let version = 0;
   let timer;
   let imageQueue = Promise.resolve();
@@ -51,18 +65,6 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     else field.value = value;
     field.removeAttribute?.("aria-invalid");
   }
-
-  function forgetManualEdit(event) {
-    if (event.target.name === "platform" || event.target.name === "plan") {
-      imported.delete("platform");
-      imported.delete("plan");
-    }
-    for (const [key, field] of Object.entries(targets)) {
-      if (field === event.target || (key === "method" && event.target.name === "method")) imported.delete(key);
-    }
-  }
-  calculator.addEventListener("input", forgetManualEdit);
-  billingForm.addEventListener("input", forgetManualEdit);
 
   function parse(text, fromImage = false) {
     const result = parseBillingText(text, formatAmount, fromImage);
@@ -96,33 +98,24 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
       return;
     }
 
-    const newBuyer = ["name", "tax"].some(key => fields[key] && buyer[key] && fields[key] !== buyer[key]);
-    if (newBuyer) {
-      // A new buyer must not inherit the previous buyer's imported amount, note or tax ID.
-      for (const [key, original] of imported) {
-        if (!changed.has(key)) write(key, original);
-      }
-      imported.clear();
-      buyer = {};
-    }
-    const values = valuesForMethod(fields, read("method"));
+    const { values, switched } = prepareImport(snapshot(), fields, defaults);
     const filled = [];
     for (const [key, value] of Object.entries(values)) {
       if (changed.has(key)) continue;
-      if (!imported.has(key) && read(key) !== value) imported.set(key, read(key));
       write(key, value);
-      if (names[key]) filled.push(names[key]);
+      if (names[key] && fields[key]) filled.push(names[key]);
     }
-    if (fields.name) buyer.name = fields.name;
-    if (fields.tax) buyer.tax = fields.tax;
-    render();
+    onImport({ switched, fromImage: Boolean(beforeImage), keys: Object.keys(values).filter(
+      key => !changed.has(key) && (fields[key] || (key === "amount" && values.amount))
+    ) });
     if (values.amount && !changed.has("amount")) {
       const kind = read("method") === "specified" ? "指定开票金额" : "订单金额";
       filled.push(kind + "（" + values.amount + " 元）");
     }
     const summary = filled.length ? "已填入" + filled.join("、") + "。" : "";
     const review = beforeImage ? "请核对截图识别结果。" : "";
-    status.textContent = summary + message + (changed.size ? "已保留识别期间的手动修改。" : "") + review;
+    const notice = switched ? "已更换抬头，其他未提供的资料已重置。" : "";
+    status.textContent = notice + summary + message + (changed.size ? "已保留识别期间的手动修改。" : "") + review;
   }
 
   function invalidate() {
@@ -132,6 +125,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
 
   function useText(text) {
     invalidate();
+    setBusy(false);
     source.value = text;
     clear.hidden = !text;
     if (text.trim()) apply(text);
@@ -140,7 +134,8 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
 
   function useImage(file) {
     const current = invalidate();
-    const before = Object.fromEntries(Object.keys(targets).map(key => [key, read(key)]));
+    setBusy(true);
+    const before = snapshot();
     const active = () => current === version;
     source.value = "";
     clear.hidden = false;
@@ -159,6 +154,8 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
       else status.textContent = "没有读到清晰文字。可以换一张截图，或直接粘贴文字。";
     }).catch(() => {
       if (active()) status.textContent = "截图未能识别，请重试、换用 PNG 或 JPG 截图，或直接粘贴文字。";
+    }).finally(() => {
+      if (active()) setBusy(false);
     });
   }
 
@@ -186,6 +183,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
   targets.amount.addEventListener("paste", handlePaste);
   function scheduleTyping() {
     invalidate();
+    setBusy(true);
     clear.hidden = !source.value;
     timer = setTimeout(() => useText(source.value), 300);
   }
@@ -201,4 +199,5 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     fileInput.value = "";
     if (file) useImage(file);
   });
+  return { reset() { useText(""); } };
 }

@@ -7,7 +7,7 @@
   <meta name="description" content="按会员和开票方式计算开票金额与补费，填写名称和税号，一键复制开票资料。">
   <link rel="icon" href="./assets/printer.webp" type="image/webp">
   <link rel="preload" href="./assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./calculator.css">
+  <link rel="stylesheet" href="./calculator.css?v=2">
   <title>发票费用计算器</title>
 </head>
 <body>
@@ -15,8 +15,8 @@
     <div class="wrap">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span>开票助手</div>
       <div class="top-actions">
-        <span class="privacy"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#shield-check"></use></svg>资料仅在本机处理</span>
-        <button id="open-rules" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#book-open-text"></use></svg>计算规则</button>
+        <span class="privacy"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#shield-check"></use></svg>资料仅在本机处理</span>
+        <button id="open-rules" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#book-open-text"></use></svg>计算规则</button>
       </div>
     </div>
   </header>
@@ -24,13 +24,13 @@
     <div class="intro" id="estimate">
       <div>
         <h1>发票费用计算器</h1>
-        <p>选择会员和开票方式，输入金额即可试算。</p>
+        <p>输入订单金额，对比开票方案，生成费用清单。</p>
       </div>
-      <a class="shortcut" href="#billing-source"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#scan-text"></use></svg><span><span class="desktop">粘贴开票资料</span><span class="mobile">粘贴资料</span></span></a>
+      <a class="shortcut" href="#billing-source"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#scan-text"></use></svg><span class="desktop">粘贴文字或识别截图</span><span class="mobile">粘贴 / 识图</span></a>
     </div>
     <noscript><p>请启用浏览器的 JavaScript，以便自动计算金额。</p></noscript>
     <div class="layout">
-      <form class="entry-panel" id="calculator" aria-label="开票条件" novalidate>
+      <form class="entry-panel" id="calculator" aria-label="开票条件" autocomplete="off" novalidate>
         <fieldset>
           <legend>会员平台</legend>
           <div class="platforms">
@@ -49,15 +49,15 @@
           <div class="plans">
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="plus" checked>
-              <span class="plan option"><strong>Plus</strong><small>基础补费 <b>7%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#check"></use></svg></i></span>
+              <span class="plan option"><strong>Plus</strong><small>基础补费 <b>7%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#check"></use></svg></i></span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="pro5">
-              <span class="plan option"><strong>Pro 5x</strong><small>基础补费 <b>6%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#check"></use></svg></i></span>
+              <span class="plan option"><strong>Pro 5x</strong><small>基础补费 <b>6%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#check"></use></svg></i></span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="pro20">
-              <span class="plan option"><strong>Pro 20x</strong><small>基础补费 <b>5%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#check"></use></svg></i></span>
+              <span class="plan option"><strong>Pro 20x</strong><small>基础补费 <b>5%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#check"></use></svg></i></span>
             </label>
           </div>
         </fieldset>
@@ -77,7 +77,7 @@
               <span class="method option">指定开票金额</span>
             </label>
           </div>
-          <p class="hint" id="method-hint"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#info"></use></svg><span id="method-description">按订单金额开票，补费另付。</span></p>
+          <p class="hint" id="method-hint"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#info"></use></svg><span id="method-description">按订单金额开票，补费另付。</span></p>
         </fieldset>
         <fieldset aria-describedby="extras-hint">
           <legend>附加要求</legend>
@@ -111,28 +111,39 @@
           <img class="printer" src="./assets/printer.webp" alt="" fetchpriority="high">
           <div class="ticket-amounts">
             <h2 id="ticket-title">开票金额</h2>
-            <div class="hero-money"><span class="symbol">¥</span><strong id="invoice">0.00</strong></div>
-            <div class="fee-row">应补费用<strong>¥<span id="fee">0.00</span></strong></div>
+            <div class="hero-money"><span class="symbol">¥</span><strong id="invoice">—</strong></div>
+            <p id="amount-prompt">输入金额开始试算</p>
+            <div class="fee-row" id="fee-row" hidden>应补费用<strong>¥<span id="fee"></span></strong></div>
           </div>
         </div>
         <div class="ticket-body">
           <div class="ticket-bar">
-            <h2><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#receipt-text"></use></svg>费用明细</h2>
-            <span class="barcode" aria-hidden="true"></span>
+            <h2><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#receipt-text"></use></svg>费用明细</h2>
+            <button type="button" id="make-image" aria-haspopup="dialog" disabled><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#picture"></use></svg>生成清单图</button>
           </div>
           <dl class="lines">
             <div><dt>会员类型</dt><dd id="plan-summary">GPT Plus</dd></div>
-            <div><dt>开票方式</dt><dd id="method-summary">只开订单金额</dd></div>
+            <div id="method-line"><dt>开票方式</dt><dd id="method-summary">只开订单金额</dd></div>
             <div><dt>附加要求</dt><dd id="extras-summary">无</dd></div>
             <div><dt id="input-summary-label">订单金额</dt><dd id="input-summary">待输入</dd></div>
             <div><dt>合计补费比例</dt><dd id="rate-summary">7%</dd></div>
+            <div id="specified-fee" hidden><dt>应补费用</dt><dd></dd></div>
           </dl>
+          <div id="comparison" role="group" aria-label="开票方案对比，可点选方案" hidden>
+            <div class="compare-head"><span>方案对比</span><span>开票金额</span><span>应补费用</span></div>
+            <button type="button" data-method="order" aria-pressed="true">
+              <span>只开订单金额</span><span></span><strong></strong>
+            </button>
+            <button type="button" data-method="included" aria-pressed="false">
+              <span>补费计入发票</span><span></span><strong></strong>
+            </button>
+          </div>
         </div>
         <div class="seam" aria-hidden="true"></div>
         <div class="ticket-footer">
           <div class="ticket-actions">
-            <button class="secondary" type="button" id="copy" disabled><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#copy"></use></svg><span id="copy-label">复制计算结果</span></button>
-            <a class="primary" href="#billing-title"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#file-pen-line"></use></svg>填写开票资料</a>
+            <button class="secondary" type="button" id="copy" disabled><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#copy"></use></svg><span id="copy-label">复制计算结果</span></button>
+            <a class="primary" href="#billing-title"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#file-pen-line"></use></svg>填写开票资料</a>
           </div>
           <div class="manual-copy" id="manual-copy" hidden>
             <label for="copy-text">可长按或选中下方文字复制</label>
@@ -145,18 +156,24 @@
       <header>
         <h2 id="billing-title" tabindex="-1">开票资料</h2>
         <p>金额和补费自动填入，核对后复制给开票人。</p>
-        <a class="back" href="#estimate"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#calculator"></use></svg>返回试算</a>
+        <div class="billing-tools">
+          <button type="button" id="start-over" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#restart"></use></svg>新开一笔</button>
+          <a class="back" href="#estimate"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#calculator"></use></svg>返回试算</a>
+        </div>
       </header>
       <div class="billing-import">
         <div class="import-heading">
-          <label for="billing-source"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#scan-text"></use></svg>粘贴开票资料</label>
-          <button type="button" class="secondary" id="pick-billing-image"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#image-plus"></use></svg>选择截图</button>
+          <label for="billing-source"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#scan-text"></use></svg>粘贴开票资料</label>
+          <button type="button" class="secondary" id="pick-billing-image"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#image-plus"></use></svg>选择截图</button>
           <input type="file" id="billing-image" accept="image/*" aria-label="开票截图" hidden>
         </div>
         <textarea id="billing-source" rows="2" spellcheck="false" aria-describedby="import-status" placeholder="粘贴聊天文字或截图，自动识别名称、税号、品名和金额"></textarea>
         <div class="import-footer">
           <p id="import-status" role="status">文字和截图都在你的设备上识别。</p>
-          <button type="button" class="example" id="clear-billing-source" hidden>清空原文</button>
+          <div class="import-actions">
+            <button type="button" class="example" id="reviewed-image" hidden>已核对截图</button>
+            <button type="button" class="example" id="clear-billing-source" hidden>清空原文</button>
+          </div>
         </div>
       </div>
       <div class="billing-layout">
@@ -167,7 +184,12 @@
           </div>
           <div class="billing-field">
             <label for="billing-tax">税号</label>
-            <input id="billing-tax" type="text" placeholder="请输入纳税人识别号" autocapitalize="off" spellcheck="false" required>
+            <input id="billing-tax" type="text" placeholder="请输入纳税人识别号" autocapitalize="characters" spellcheck="false" aria-describedby="tax-hint" required>
+            <p id="tax-hint" class="caution" hidden></p>
+          </div>
+          <div class="buyer-review" id="buyer-review" hidden>
+            <p>名称或税号已修改，请确认抬头、税号和备注属于同一客户。</p>
+            <button class="example" type="button" id="confirm-buyer">已核对</button>
           </div>
           <div class="billing-pair">
             <div class="billing-field">
@@ -181,7 +203,7 @@
           </div>
           <div class="billing-pair totals">
             <div class="billing-field">
-              <label for="billing-total">总金额（元）</label>
+              <label for="billing-total">开票金额（元）</label>
               <input id="billing-total" type="text" placeholder="待计算" readonly>
             </div>
             <div class="billing-field">
@@ -190,20 +212,69 @@
             </div>
           </div>
           <div class="billing-field">
-            <label for="billing-note">发票的备注</label>
+            <label for="billing-note">发票的备注 <span class="optional">选填</span></label>
             <textarea id="billing-note" rows="2" placeholder="如不需要，可留空"></textarea>
           </div>
         </div>
         <div class="billing-message">
-          <label for="billing-preview" class="message-label"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#file-text"></use></svg>发送预览</label>
-          <textarea class="message-preview" id="billing-preview" rows="11" readonly></textarea>
-          <button class="primary" id="billing-copy" type="submit"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#copy"></use></svg><span id="billing-copy-label">复制开票资料</span></button>
+          <div class="preview-top">
+            <h3 id="preview-title" class="message-label"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#file-text"></use></svg>发送预览</h3>
+            <span id="completeness" role="status"></span>
+          </div>
+          <dl class="message-preview" id="billing-preview" aria-labelledby="preview-title"></dl>
+          <div class="manual-copy" id="billing-manual" hidden>
+            <label for="billing-copy-text">长按或选中下方文字复制</label>
+            <textarea id="billing-copy-text" rows="10" readonly></textarea>
+          </div>
+          <button class="primary" id="billing-copy" type="submit"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#copy"></use></svg><span id="billing-copy-label">复制开票资料</span></button>
           <p class="copy-feedback" id="billing-status" role="status"></p>
         </div>
       </div>
     </form>
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">常见问题</h2>
+      <details>
+        <summary>为什么把补费计入发票后，补费会增加？</summary>
+        <p>补费按开票金额计算。计入发票后，票面金额也会增加。以 140 元订单、7% 补费比例为例，只开订单金额需补 9.80 元。把补费计入发票，票面为 150.54 元，其中补费为 10.54 元。</p>
+      </details>
+      <details>
+        <summary>明细盖章和专票可以同时选吗？</summary>
+        <p>可以。每项在基础补费比例上加 2 个百分点。比如基础比例为 7%，同时选择两项后为 11%。三种开票方式都适用。</p>
+      </details>
+      <details>
+        <summary>填好资料后，怎么交给开票人？</summary>
+        <p>核对发送预览里的抬头、税号、金额和备注，点「复制开票资料」，再粘贴到聊天窗口发给开票人。网页不会自动发送或开具发票。换客户时，点「新开一笔」可清空上次填写的内容。</p>
+      </details>
+      <details>
+        <summary>截图和开票资料会上传吗？</summary>
+        <p>文字和截图在本机识别，网站不会上传或保存开票资料。首次识别截图需要下载识别工具。生成的费用清单图只含试算信息，复制开票资料则会包含名称、税号和备注。</p>
+      </details>
+    </section>
     <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
   </main>
+  <aside id="mobile-summary" aria-label="当前试算" hidden>
+    <div>开票金额<strong id="bar-invoice"></strong></div>
+    <div>应补费用<strong id="bar-fee"></strong></div>
+    <a class="primary" href="#billing-title">填写资料</a>
+  </aside>
+  <dialog id="image-dialog" aria-labelledby="image-title">
+    <div class="dialog-bar"><h2 id="image-title">费用清单图</h2><button type="button" class="close">关闭</button></div>
+    <p class="image-note">仅含试算信息，不含名称、税号和备注。</p>
+    <img id="receipt-image" alt="本次开票费用试算清单，可长按保存" hidden>
+    <p id="image-status" role="status"></p>
+    <div class="image-actions">
+      <button id="copy-image" type="button" class="secondary" hidden><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#copy"></use></svg><span>复制图片</span></button>
+      <a class="primary" id="download-image" download="开票费用清单.png" hidden><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#download"></use></svg>保存图片</a>
+    </div>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+    <h2 id="reset-title">新开一笔？</h2>
+    <p id="reset-description">将清空这笔的金额、原文和开票资料，恢复默认会员和开票选项。</p>
+    <div class="ticket-actions">
+      <button type="button" class="secondary close">取消</button>
+      <button type="button" id="reset-confirm" class="primary">清空并重填</button>
+    </div>
+  </dialog>
   <dialog id="rules" aria-labelledby="rules-title">
     <div class="dialog-bar"><h2 id="rules-title">计算规则</h2><button type="button" class="close" id="close-rules">关闭</button></div>
     <table class="rule-rates" aria-label="对应会员档位的基础补费比例">
@@ -216,255 +287,6 @@
     <div class="rule"><h3>指定含税开票金额</h3><p>开票金额等于你指定的金额。应补费用 = 指定金额 × 补费比例。</p></div>
     <p class="rounding">结果四舍五入到分。补费计入发票时，先将开票金额取到分，再减去订单金额。</p>
   </dialog>
-  <script>
-    "use strict";
-    const plans = {
-      plus: { names: { GPT: "Plus", Gemini: "Pro" }, rate: 7, orderExample: "140", invoiceExample: "200" },
-      pro5: { names: { GPT: "Pro 5x", Gemini: "Ultra 5x" }, rate: 6, orderExample: "610", invoiceExample: "800" },
-      pro20: { names: { GPT: "Pro 20x", Gemini: "Ultra 20x" }, rate: 5, orderExample: "1010", invoiceExample: "1200" }
-    };
-    const methods = {
-      order: "只开订单金额",
-      included: "补费也算进发票",
-      specified: "指定含税开票金额"
-    };
-    const methodHints = {
-      order: "按订单金额开票，补费另付。",
-      included: "开票金额包含订单金额和补费。",
-      specified: "直接填写想开出的含税金额，补费另付。"
-    };
-    const numberFormat = new Intl.NumberFormat("zh-CN");
-    const byId = id => document.getElementById(id);
-    const form = byId("calculator");
-    const planInputs = Array.from(form.querySelectorAll('input[name="plan"]'));
-    const amount = byId("amount");
-    const extraOptions = Array.from(form.querySelectorAll('input[name="extra"]'));
-    const pointsPerExtra = 2;
-    const copy = byId("copy");
-    const rules = byId("rules");
-    const billingForm = byId("billing-form");
-    const billingFields = Array.from(billingForm.querySelectorAll("input[required]"));
-    const billingTotal = byId("billing-total");
-    const billingFee = byId("billing-fee");
-    const billingNote = byId("billing-note");
-    const billingPreview = byId("billing-preview");
-    const billingCopy = byId("billing-copy");
-    const billingStatus = byId("billing-status");
-
-    function parseCents(raw) {
-      const value = raw.normalize("NFKC").trim().replace(/^¥\s*/, "").replace(/\s*元$/, "");
-      const match = /^(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{0,2}))?|\.(\d{1,2}))$/.exec(value);
-      if (!match) return null;
-      const whole = (match[1] || "0").replace(/,/g, "");
-      const fraction = (match[2] || match[3] || "").padEnd(2, "0");
-      return BigInt(whole) * 100n + BigInt(fraction);
-    }
-
-    // Both arguments are nonnegative integers. Half-cent ties round up.
-    function roundedQuotient(numerator, denominator) {
-      return (numerator + denominator / 2n) / denominator;
-    }
-
-    function quote(cents, rate, method) {
-      const percent = BigInt(rate);
-      if (method === "included") {
-        const invoice = roundedQuotient(cents * 100n, 100n - percent);
-        return { invoice, fee: invoice - cents };
-      }
-      return { invoice: cents, fee: roundedQuotient(cents * percent, 100n) };
-    }
-
-    function money(cents, groupThousands = true) {
-      const whole = cents / 100n;
-      return (groupThousands ? numberFormat.format(whole) : whole.toString()) + "." + String(cents % 100n).padStart(2, "0");
-    }
-
-    function exampleAmount(plan, method) {
-      return method === "specified" ? plan.invoiceExample : plan.orderExample;
-    }
-
-    function membershipName() {
-      const platform = form.elements.platform.value;
-      return platform + " " + plans[form.elements.plan.value].names[platform];
-    }
-
-    function renderBilling() {
-      const lines = billingFields.map(field => field.labels[0].textContent + "：" + (field.value.trim() || "待填写"));
-      lines.push("会员类型：" + membershipName());
-      for (const option of extraOptions) {
-        lines.push("是否需要" + option.value + "：" + (option.checked ? "是" : "否"));
-      }
-      lines.push(
-        "总金额：" + (billingTotal.value || "待计算"),
-        "补费：" + (billingFee.value || "待计算"),
-        "发票的备注：" + billingNote.value.trim()
-      );
-      billingPreview.value = lines.join("\n");
-      byId("billing-copy-label").textContent = "复制开票资料";
-      billingStatus.textContent = "";
-    }
-
-    let copyText = "";
-    function render() {
-      const platform = form.elements.platform.value;
-      for (const input of planInputs) {
-        input.labels[0].querySelector("strong").textContent = plans[input.value].names[platform];
-      }
-      const plan = plans[form.elements.plan.value];
-      const membership = membershipName();
-      const method = form.elements.method.value;
-      const selectedExtras = extraOptions.filter(option => option.checked);
-      const rate = plan.rate + selectedExtras.length * pointsPerExtra;
-      const extrasText = selectedExtras.map(option => option.value).join("、") || "无";
-      const label = method === "specified" ? "指定含税开票金额" : "订单金额";
-      const cents = parseCents(amount.value);
-      const invalid = amount.value.trim() !== "" && cents === null;
-      const error = invalid ? "请输入有效的非负金额，最多保留两位小数。" : "";
-      const result = cents === null ? null : quote(cents, rate, method);
-      const placeholder = invalid ? "—" : "0.00";
-      const invoice = result ? money(result.invoice) : placeholder;
-      const fee = result ? money(result.fee) : placeholder;
-      byId("method-description").textContent = methodHints[method];
-      byId("amount-label").textContent = label;
-      byId("example").textContent = "填入示例 ¥" + exampleAmount(plan, method);
-      byId("amount-error").textContent = error;
-      byId("amount-error").hidden = !invalid;
-      amount.setAttribute("aria-invalid", String(invalid));
-      byId("amount-box").classList.toggle("invalid", invalid);
-      byId("invoice").textContent = invoice;
-      // Reserve the full width for large amounts instead of truncating digits.
-      byId("ticket").classList.toggle("compact", invoice.length > 6);
-      byId("ticket").classList.toggle("long", invoice.length > 9);
-      byId("fee").textContent = fee;
-      byId("plan-summary").textContent = membership;
-      byId("method-summary").textContent = methods[method];
-      byId("extras-summary").textContent = extrasText;
-      byId("rate-summary").textContent = rate + "%";
-      byId("input-summary-label").textContent = label;
-      byId("input-summary").textContent = result ? "¥" + money(cents) : (invalid ? "金额格式有误" : "待输入");
-      byId("copy-label").textContent = "复制计算结果";
-      byId("manual-copy").hidden = true;
-      copy.disabled = !result;
-      copyText = result ? [
-        membership + "（补费 " + rate + "%） · " + methods[method],
-        "附加开票要求：" + extrasText,
-        label + "：" + money(cents) + " 元",
-        "开票金额：" + invoice + " 元",
-        "应补费用：" + fee + " 元"
-      ].join("\n") : "";
-      billingTotal.value = result ? money(result.invoice, false) : "";
-      billingFee.value = result ? money(result.fee, false) : "";
-      renderBilling();
-      byId("announcement").textContent = result ? "开票金额 " + invoice + " 元，应补费用 " + fee + " 元。" : error;
-    }
-
-    amount.addEventListener("input", render);
-    form.addEventListener("change", event => { if (event.target !== amount) render(); });
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-      if (copyText) {
-        amount.blur();
-        byId("amounts").scrollIntoView({ block: "nearest" });
-      }
-    });
-    byId("example").addEventListener("click", () => {
-      amount.value = exampleAmount(plans[form.elements.plan.value], form.elements.method.value);
-      render();
-    });
-    async function copyMessage(text, field, button, isCurrent) {
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        if (!isCurrent()) return false;
-        const manual = field.closest(".manual-copy");
-        if (manual) manual.hidden = false;
-        field.value = text;
-        field.focus();
-        field.select();
-        try {
-          if (!document.execCommand("copy")) return false;
-        } catch {
-          return false;
-        }
-        if (manual) manual.hidden = true;
-        button.focus();
-      }
-      return isCurrent();
-    }
-
-    copy.addEventListener("click", async () => {
-      const text = copyText;
-      if (text && await copyMessage(text, byId("copy-text"), copy, () => text === copyText)) {
-        byId("copy-label").textContent = "已复制结果";
-        byId("announcement").textContent = "计算结果已复制。";
-      }
-    });
-    billingForm.addEventListener("input", event => {
-      event.target.removeAttribute("aria-invalid");
-      renderBilling();
-    });
-    function showBillingError(field, message) {
-      billingStatus.textContent = message;
-      field.focus();
-      field.setCustomValidity(message);
-      field.reportValidity();
-      field.setCustomValidity("");
-    }
-    billingForm.addEventListener("submit", async event => {
-      event.preventDefault();
-      renderBilling();
-      if (!billingTotal.value) {
-        showBillingError(amount, "请先输入有效的" + byId("amount-label").textContent + "，以计算总金额。");
-        return;
-      }
-      const missing = billingFields.find(field => !field.value.trim());
-      if (missing) {
-        missing.setAttribute("aria-invalid", "true");
-        showBillingError(missing, "请填写" + missing.labels[0].textContent + "。");
-        return;
-      }
-      const text = billingPreview.value;
-      const copied = await copyMessage(text, billingPreview, billingCopy, () => text === billingPreview.value);
-      if (text !== billingPreview.value) return;
-      if (copied) byId("billing-copy-label").textContent = "已复制开票资料";
-      billingStatus.textContent = copied ? "可以粘贴发给开票人了。" : "请长按或选中预览中的文字复制。";
-    });
-    for (const plan of Object.values(plans)) {
-      const row = byId("rule-rates").insertRow();
-      for (const value of [plan.names.GPT, plan.names.Gemini, plan.rate + "%"]) {
-        row.insertCell().textContent = value;
-      }
-    }
-    byId("open-rules").addEventListener("click", () => {
-      if (typeof rules.showModal === "function") rules.showModal();
-      else rules.setAttribute("open", "");
-      byId("close-rules").focus();
-    });
-    function closeRules() {
-      if (typeof rules.close === "function") rules.close();
-      else rules.removeAttribute("open");
-      byId("open-rules").focus();
-    }
-    byId("close-rules").addEventListener("click", closeRules);
-    rules.addEventListener("click", event => {
-      if (event.target !== rules) return;
-      const rect = rules.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeRules();
-    });
-    render();
-  </script>
-  <script type="module">
-    import { enableBillingImport } from "./billing-import.js?v=4";
-    enableBillingImport({
-      calculator: form,
-      billingForm,
-      plans,
-      render,
-      formatAmount(value) {
-        const cents = parseCents(value);
-        return cents === null ? "" : money(cents, false);
-      }
-    });
-  </script>
+  <script type="module" src="./calculator.js?v=1"></script>
 </body>
 </html>
