@@ -1,6 +1,7 @@
-import { plans, methods, methodHints, parseCents, calculate, money, exampleAmount } from "./quote.js";
-import { enableBillingImport } from "./billing-import.js?v=5";
+import { plans, methods, methodHints, parseCents, calculate, money, exampleAmount, guideAmounts } from "./quote.js?v=2";
+import { enableBillingImport } from "./billing-import.js?v=6";
 import { billingReview } from "./billing-review.js";
+import { mobileFlow } from "./mobile-flow.js";
 
 const get = id => document.getElementById(id);
 const form = get("calculator");
@@ -16,7 +17,6 @@ const announcement = get("announcement");
 const preview = get("billing-preview");
 const buyerReview = get("buyer-review");
 const buyerFields = [get("billing-name"), get("billing-tax")];
-const mobile = matchMedia("(max-width: 749px)");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let currentQuote = null;
 let review;
@@ -38,13 +38,14 @@ function updateNumber(element, value) {
 function feedback(button, label, copied = false) {
   button.classList.toggle("copied", copied);
   button.querySelector("span").textContent = label;
-  button.querySelector("use").setAttribute("href", "./assets/icons.svg?v=2#" + (copied ? "check" : "copy"));
+  button.querySelector("use").setAttribute("href", "./assets/icons.svg?v=3#" + (copied ? "check" : "copy"));
 }
 
 function setBusy(value) {
   busy = value;
   copyQuote.disabled = makeImage.disabled = busy || !currentQuote;
-  copyBilling.disabled = busy;
+  copyBilling.disabled = get("preview-toggle").disabled = busy;
+  flow.dock();
   if (review) renderReview();
 }
 
@@ -64,8 +65,11 @@ function render() {
   const error = invalid ? "请输入有效的非负金额，最多保留两位小数。" : "";
   const invoice = result ? money(result.invoice) : "—";
   const fee = result ? money(result.fee) : "";
-  get("method-description").textContent = methodHints[method.value];
+  get("method-description").textContent = !result ? methodHints[method.value] :
+    method.value === "included" ? "票面 ¥" + invoice + "，其中补费 ¥" + fee + "。" :
+    (method.value === "specified" ? "按指定金额" : "按订单原价") + "开票，另补 ¥" + fee + "。";
   get("amount-label").textContent = label;
+  get("clear-amount").hidden = !amount.value;
   get("example").textContent = "填入示例 ¥" + exampleAmount(tier, method.value);
   get("amount-error").textContent = error;
   get("amount-error").hidden = !invalid;
@@ -82,6 +86,7 @@ function render() {
   get("method-summary").textContent = methods[method.value];
   get("extras-summary").textContent = extrasText;
   get("rate-summary").textContent = rate + "%";
+  get("rate-breakdown").textContent = selected.length ? tier.rate + "%" + " + 2%".repeat(selected.length) : "";
   get("input-summary-label").textContent = label;
   get("input-summary").textContent = result ? "¥" + money(cents) : (invalid ? "金额格式有误" : "待输入");
 
@@ -113,17 +118,19 @@ function render() {
   renderReview();
   get("bar-invoice").textContent = "¥" + invoice;
   get("bar-fee").textContent = "¥" + fee;
-  updateBar();
+  get("selection-plan").textContent = [membership(), methods[method.value], ...selected.map(o => o.value)].join(" · ");
+  get("selection-totals").textContent = result ? "开票 ¥" + invoice + "　补费 ¥" + fee : "请填写" + label;
+  get("adjust-amount").textContent = result ? "修改" : "去试算";
+  flow.dock();
   announcement.textContent = result ? "开票金额 " + invoice + " 元，应补费用 " + fee + " 元。" : error;
 }
 
-function updateBar() {
-  const bar = get("mobile-summary");
-  bar.hidden = !mobile.matches || !currentQuote || get("amounts").getBoundingClientRect().bottom > 0 ||
-    get("billing-form").getBoundingClientRect().top <= window.innerHeight + 10;
-}
-window.addEventListener("scroll", updateBar, { passive: true });
-window.addEventListener("resize", updateBar);
+get("clear-amount").addEventListener("click", () => {
+  amount.value = "";
+  updateAmount();
+  amount.focus();
+});
+
 function updateAmount() {
   get("billing-total").closest(".billing-field").classList.remove("needs-review");
   render();
@@ -149,8 +156,15 @@ get("example").addEventListener("click", () => {
 });
 
 function moveTo(field) {
+  flow.reveal(field);
   field.focus({ preventScroll: true });
   field.scrollIntoView({ block: "center" });
+}
+
+function copyLabel() {
+  if (get("billing-source").getAttribute("aria-invalid") === "true") return "检查导入原文";
+  if (get("reviewed-image").hidden || review?.missing.length || !buyerReview.hidden) return "复制开票资料";
+  return preview.getClientRects().length ? "确认并复制" : "核对并复制";
 }
 
 function renderReview() {
@@ -165,10 +179,13 @@ function renderReview() {
   const missing = review.missing.length;
   const badge = get("completeness");
   const highlight = billing.querySelector(".needs-review");
-  get("reviewed-image").hidden = !highlight;
+  const failedImport = get("billing-source").getAttribute("aria-invalid") === "true";
+  get("reviewed-image").hidden = get("review-prompt").hidden = failedImport || !highlight;
   const check = review.taxHint || !buyerReview.hidden || highlight;
-  badge.textContent = busy ? "识别中" : missing ? "还缺 " + missing + " 项" : check ? "请核对" : "资料已填齐";
-  badge.classList.toggle("ready", !busy && !missing && !check);
+  badge.textContent = busy ? "识别中" : failedImport ? "导入未成功" : missing ? "还缺 " + missing + " 项" : check ? "请核对" : "资料已填齐";
+  badge.classList.toggle("ready", !busy && !failedImport && !missing && !check);
+  get("mobile-status").textContent = badge.textContent;
+  get("mobile-status").classList.toggle("ready", badge.classList.contains("ready"));
   const rows = document.createDocumentFragment();
   for (const [key, label, content] of review.rows) {
     const line = document.createElement("div");
@@ -179,6 +196,7 @@ function renderReview() {
     const isPrice = key === "total" || key === "fee";
     if (content) {
       data.textContent = (isPrice ? "¥" : "") + content;
+      if (!failedImport && get("billing-" + key)?.closest(".needs-review")) data.className = "from-image";
     } else if (key === "note" || key === "fee") {
       data.textContent = key === "note" ? "无" : "待计算";
       data.className = "subdued";
@@ -194,7 +212,7 @@ function renderReview() {
     rows.append(line);
   }
   preview.replaceChildren(rows);
-  feedback(copyBilling, "复制开票资料");
+  feedback(copyBilling, copyLabel());
   get("billing-manual").hidden = true;
   get("billing-copy-text").value = "";
   get("billing-status").textContent = "";
@@ -226,11 +244,12 @@ get("confirm-buyer").addEventListener("click", () => {
   moveTo(copyBilling);
 });
 
-get("reviewed-image").addEventListener("click", () => {
+function confirmImage() {
   clearHighlights();
   get("import-status").textContent = "已核对截图，可继续编辑或复制开票资料。";
   renderReview();
-});
+}
+get("reviewed-image").addEventListener("click", confirmImage);
 
 async function copyMessage(text, field, button, isCurrent) {
   try {
@@ -266,6 +285,7 @@ copyQuote.addEventListener("click", async () => {
   ].join("\n");
   if (await copyMessage(text, get("copy-text"), copyQuote, () => q === currentQuote)) {
     feedback(copyQuote, "已复制结果", true);
+    flow.dock();
     announcement.textContent = "计算结果已复制。";
   }
 });
@@ -274,6 +294,11 @@ billing.addEventListener("submit", async event => {
   event.preventDefault();
   if (busy) return;
   renderReview();
+  if (get("billing-source").getAttribute("aria-invalid") === "true") {
+    importer.expand();
+    moveTo(get("billing-source"));
+    return;
+  }
   if (review.missing.length) {
     const key = review.missing[0];
     const field = key === "amount" ? amount : get("billing-" + key);
@@ -292,6 +317,10 @@ billing.addEventListener("submit", async event => {
     moveTo(get("confirm-buyer"));
     return;
   }
+  if (!get("reviewed-image").hidden) {
+    if (!preview.getClientRects().length) return flow.openPreview();
+    confirmImage();
+  }
   const { text } = review;
   const copied = await copyMessage(text, get("billing-copy-text"), copyBilling, () => text === review.text && !busy);
   if (text !== review.text || busy) return;
@@ -301,6 +330,7 @@ billing.addEventListener("submit", async event => {
 
 const importer = enableBillingImport({
   calculator: form, billingForm: billing, plans, setBusy,
+  openDetails: () => flow.openDetails(),
   onImport({ switched, fromImage, keys }) {
     if (switched) {
       previousPair = null;
@@ -316,6 +346,12 @@ const importer = enableBillingImport({
   formatAmount(value) {
     const cents = parseCents(value);
     return cents === null ? "" : money(cents, false);
+  }
+});
+const flow = mobileFlow({
+  form, billing, amount, copy: copyQuote, importBox: importer,
+  onPreviewChange() {
+    if (!copyBilling.classList.contains("copied")) get("billing-copy-label").textContent = copyLabel();
   }
 });
 
@@ -345,6 +381,35 @@ for (const plan of Object.values(plans)) {
   }
 }
 connectDialog(get("rules"), get("open-rules"));
+const guide = get("guide");
+connectDialog(guide, get("choose-help"));
+get("choose-help").addEventListener("click", () => {
+  const { plan, method } = form.elements;
+  const tier = plans[plan.value];
+  const rate = tier.rate + extras.filter(input => input.checked).length * 2;
+  const choices = guideAmounts(parseCents(amount.value), rate, method.value, tier);
+  get("guide-context").textContent = membership() + " · 当前补费比例 " + rate + "%";
+  for (const button of guide.querySelectorAll("[data-choice]")) {
+    const key = button.dataset.choice;
+    const data = choices[key];
+    const basis = key === "specified" ? "指定 ¥" : "订单 ¥";
+    button.setAttribute("aria-pressed", String(key === method.value));
+    button.querySelector("b").textContent = (data.example ? "示例 · " : "") + basis + money(data.input) +
+      (key === "included" ? "，开票 ¥" + money(data.invoice) : "") + "，补 ¥" + money(data.fee);
+  }
+});
+for (const button of guide.querySelectorAll("[data-choice]")) {
+  button.addEventListener("click", () => {
+    const changedBasis = (form.elements.method.value === "specified") !== (button.dataset.choice === "specified");
+    form.elements.method.value = button.dataset.choice;
+    guide.close();
+    render();
+    if (changedBasis || !currentQuote) {
+      moveTo(amount);
+      amount.select();
+    }
+  });
+}
 connectDialog(get("reset-dialog"), get("start-over"));
 get("reset-confirm").addEventListener("click", () => {
   get("reset-dialog").close();
@@ -356,8 +421,9 @@ get("reset-confirm").addEventListener("click", () => {
   clearHighlights();
   render();
   announcement.textContent = "已清空，可填写下一笔。";
+  flow.reveal(amount);
   amount.focus({ preventScroll: true });
-  get("estimate").scrollIntoView();
+  window.scrollTo({ top: 0 });
 });
 
 const imageDialog = get("image-dialog");
@@ -371,8 +437,8 @@ makeImage.addEventListener("click", async () => {
   const status = get("image-status");
   status.textContent = "正在生成图片…";
   try {
-    const { receiptPNG } = await import("./receipt-image.js");
-    const png = await receiptPNG(quote, ticket.querySelector(".printer"));
+    const { receiptPNG } = await import("./receipt-image.js?v=2");
+    const png = await receiptPNG(quote, ticket.querySelector(".printer"), document.querySelector(".brand-mark"));
     if (!imageDialog.open || quote !== currentQuote) return;
     receipt = png;
     image.src = download.href = URL.createObjectURL(png);

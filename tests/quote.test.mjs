@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculate, money, parseCents, plans } from "../docs/quote.js";
+import { calculate, money, parseCents, plans, guideAmounts } from "../docs/quote.js";
 
 test("the selected order, comparison and image quote agree down to the cent", () => {
   const amount = parseCents("￥１４０元");
@@ -42,4 +42,13 @@ test("all 72 combinations keep the selected fee and comparison consistent, inclu
   assert.equal(parseCents("140.005"), null);
   assert.equal(parseCents(""), null);
   assert.equal(parseCents("-1"), null);
+});
+
+test("the choice guide distinguishes an entered invoice total from an order example", () => {
+  const guide = guideAmounts(20000n, 7, "specified", plans.plus);
+  assert.equal(guide.order.input, 14000n);
+  assert.equal(guide.included.invoice, 15054n);
+  assert.equal(guide.specified.input, 20000n);
+  assert.equal(guide.specified.example, false);
+  assert.equal(guide.included.example, true);
 });

@@ -1,5 +1,5 @@
 // Draw only the public estimate. Never rasterize the form or the page.
-export async function receiptPNG({ membership, rate, method, extras, inputLabel, input, invoice, fee }, printer) {
+export async function receiptPNG({ membership, rate, method, extras, inputLabel, input, invoice, fee }, printer, mark) {
   const canvas = document.createElement("canvas");
   canvas.width = 420 * 3;
   canvas.height = 556 * 3;
@@ -99,7 +99,8 @@ export async function receiptPNG({ membership, rate, method, extras, inputLabel,
   ctx.moveTo(45, 473);
   ctx.lineTo(375, 473);
   ctx.stroke();
-  text("开票助手", 46, 512, 16, 680, blue, 118);
+  if (mark?.naturalWidth) ctx.drawImage(mark, 45, 493, 26, 26);
+  text("开票助手", mark?.naturalWidth ? 78 : 46, 512, 16, 680, blue, 118);
   text("费用试算单 · 仅供核对", 374, 511, 13, 450, slate, 200, "right");
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG encoding failed")), "image/png");

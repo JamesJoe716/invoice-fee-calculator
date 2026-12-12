@@ -1,3 +1,6 @@
+import { parseBillingText } from "./billing-text.js?v=5";
+import { parseCents } from "./quote.js?v=2";
+
 // Decode locally before OCR so clipboard images and phone screenshots use the same path.
 async function prepareImage(file) {
   if (file.type === "image/svg+xml") throw new Error("Use a raster screenshot");
@@ -24,12 +27,30 @@ async function prepareImage(file) {
   }
 }
 
-// Only retry a small crop if the buyer labels are unclear. Use one complete
-// reading so that fields from competing OCR results are never combined.
+// Keep the second pass bounded even on phones with large screenshots.
 function buyerLabels(text) {
   const compact = text.replace(/[ \t]+/g, "");
   return Number(/(?:名称|全称|抬头)[:：]/.test(compact)) +
     Number(/(?:税号|识别号|信用代码)[:：]/.test(compact));
+}
+
+export function shouldRetry(text, width, height) {
+  return width * height <= 1800000 && Math.max(width, height) <= 2048 && buyerLabels(text) < 2;
+}
+
+export function chooseReading(original, retry) {
+  if (buyerLabels(retry) <= buyerLabels(original)) return original;
+  const cents = value => parseCents(value)?.toString() ?? "";
+  const first = parseBillingText(original, cents, true);
+  const second = parseBillingText(retry, cents, true);
+  // A cropped or reordered second pass must not silently replace known
+  // buyer details, drop an amount, or turn multiple buyers into one.
+  if (first.message || second.message) return original;
+  const key = value => value?.normalize("NFKC").replace(/\s/g, "");
+  for (const [name, value] of Object.entries(first.fields)) {
+    if (key(second.fields[name]) !== key(value)) return original;
+  }
+  return retry;
 }
 
 export async function readBillingImage(file, active, onProgress) {
@@ -58,20 +79,25 @@ export async function readBillingImage(file, active, onProgress) {
     if (!active()) return "";
     await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT });
     const original = (await worker.recognize(canvas)).data.text;
-    const labels = buyerLabels(original);
-    if (!active() || canvas.width > 720 || canvas.height > 720 || labels === 2) return original;
+    if (!active() || !shouldRetry(original, canvas.width, canvas.height)) return original;
     retrying = true;
-    const zoom = document.createElement("canvas");
-    zoom.width = canvas.width * 2;
-    zoom.height = canvas.height * 2;
+    // A second layout pass can join a split label. Enlarging already
+    // legible text makes it harder to distinguish Chinese strokes.
+    const scale = Math.min(2, 800 / canvas.width, Math.sqrt(3200000 / (canvas.width * canvas.height)));
+    const block = scale > 1 ? document.createElement("canvas") : canvas;
     try {
-      zoom.getContext("2d").drawImage(canvas, 0, 0, zoom.width, zoom.height);
-      const retry = (await worker.recognize(zoom)).data.text;
-      return buyerLabels(retry) > labels ? retry : original;
+      if (block !== canvas) {
+        block.width = Math.round(canvas.width * scale);
+        block.height = Math.round(canvas.height * scale);
+        block.getContext("2d").drawImage(canvas, 0, 0, block.width, block.height);
+      }
+      await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK });
+      const retry = (await worker.recognize(block)).data.text;
+      return chooseReading(original, retry);
     } catch {
       return original;
     } finally {
-      zoom.width = zoom.height = 1;
+      if (block !== canvas) block.width = block.height = 1;
     }
   } finally {
     canvas.width = canvas.height = 1;

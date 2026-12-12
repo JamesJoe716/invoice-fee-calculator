@@ -82,4 +82,13 @@
 <symbol id="restart" viewBox="0 0 24 24">
   <path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/>
 </symbol>
+<symbol id="help" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4.5M12 17h.01"/>
+</symbol>
+<symbol id="x-circle" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m-6 0 6-6"/>
+</symbol>
+<symbol id="right" viewBox="0 0 24 24">
+  <path d="m9 6 6 6-6 6"/>
+</symbol>
 </svg>

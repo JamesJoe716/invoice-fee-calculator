@@ -55,3 +55,13 @@ export function calculate(cents, rate, method) {
   };
   return { ...comparison[method], comparison };
 }
+
+// An order and a requested face value describe different amounts. Only show
+// the user's real figure on choices where the input has the same meaning.
+export function guideAmounts(cents, rate, current, plan) {
+  return Object.fromEntries(Object.keys(methods).map(method => {
+    const example = cents === null || (current === "specified") !== (method === "specified");
+    const input = example ? parseCents(exampleAmount(plan, method)) : cents;
+    return [method, { ...quote(input, rate, method), input, example }];
+  }));
+}

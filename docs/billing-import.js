@@ -1,4 +1,4 @@
-import { parseBillingText } from "./billing-text.js?v=4";
+import { parseBillingText } from "./billing-text.js?v=5";
 
 function valuesForMethod(fields, method) {
   const { orderAmount, invoiceAmount, ...values } = fields;
@@ -21,11 +21,12 @@ export function prepareImport(current, fields, defaults) {
   return { switched, values: switched ? { ...defaults, ...incoming } : incoming };
 }
 
-export function enableBillingImport({ calculator, billingForm, plans, formatAmount, onImport, setBusy }) {
+export function enableBillingImport({ calculator, billingForm, plans, formatAmount, onImport, setBusy, openDetails }) {
   const find = id => document.getElementById(id);
   const source = find("billing-source");
   const status = find("import-status");
   const clear = find("clear-billing-source");
+  const edit = find("edit-source");
   const fileInput = find("billing-image");
   const targets = {
     name: find("billing-name"), tax: find("billing-tax"), item: find("billing-item"),
@@ -77,10 +78,32 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     return { fields, message: result.message };
   }
 
-  function apply(text, beforeImage) {
+  function setSource(open) {
+    const focusEdit = !open && document.activeElement === source;
+    source.hidden = !open;
+    edit.hidden = !source.value.trim();
+    edit.setAttribute("aria-expanded", String(open));
+    edit.textContent = open ? "收起原文" : "查看原文";
+    if (focusEdit) edit.focus({ preventScroll: true });
+  }
+  edit.addEventListener("click", () => {
+    setSource(source.hidden);
+    if (!source.hidden) source.focus({ preventScroll: true });
+  });
+  source.labels[0].addEventListener("click", () => setSource(true));
+
+  // Keep the draft on a failed import, but don't let the previous customer's
+  // details masquerade as the new result.
+  function showFailure(message) {
+    const existing = Boolean(read("name").trim() || read("tax").trim());
+    source.setAttribute("aria-invalid", String(existing));
+    status.textContent = message + (existing ? "原资料已保留。请重试或清空原文后继续。" : "");
+  }
+
+  function apply(text, beforeImage, compact = false) {
     const { fields, message } = parse(text, Boolean(beforeImage));
     if (!Object.keys(fields).length) {
-      status.textContent = message || "未识别到开票资料，可以给名称、税号或金额加上标签再试。";
+      showFailure(message || "未识别到开票资料，可以给名称、税号或金额加上标签再试。");
       return;
     }
     // Protect edits made while the image worker was running.
@@ -94,7 +117,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
       changed.add("plan");
     }
     if (changed.has("name") || changed.has("tax")) {
-      status.textContent = "识别期间抬头或税号已被修改。已保留你的填写，可以重新粘贴。";
+      showFailure("识别期间抬头或税号已被修改。");
       return;
     }
 
@@ -116,20 +139,23 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     const review = beforeImage ? "请核对截图识别结果。" : "";
     const notice = switched ? "已更换抬头，其他未提供的资料已重置。" : "";
     status.textContent = notice + summary + message + (changed.size ? "已保留识别期间的手动修改。" : "") + review;
+    if (!message && (beforeImage || compact)) setSource(false);
   }
 
   function invalidate() {
     clearTimeout(timer);
+    source.removeAttribute("aria-invalid");
     return ++version;
   }
 
-  function useText(text) {
+  function useText(text, compact = false) {
     invalidate();
-    setBusy(false);
     source.value = text;
+    setSource(true);
     clear.hidden = !text;
-    if (text.trim()) apply(text);
+    if (text.trim()) apply(text, null, compact);
     else status.textContent = "文字和截图都在你的设备上识别。";
+    setBusy(false);
   }
 
   function useImage(file) {
@@ -138,22 +164,24 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     const before = snapshot();
     const active = () => current === version;
     source.value = "";
+    setSource(true);
     clear.hidden = false;
     status.textContent = "正在载入本机截图识别工具…";
     // Run one image worker at a time. A later paste always takes precedence.
     imageQueue = imageQueue.then(async () => {
       if (!active()) return;
-      const { readBillingImage } = await import("./billing-ocr.js?v=5");
+      const { readBillingImage } = await import("./billing-ocr.js?v=6");
       if (!active()) return;
       const text = await readBillingImage(file, active, (progress, retrying) => {
-        if (active()) status.textContent = (retrying ? "正在放大核对小字 " : "正在本机识别截图 ") + progress + "%…";
+        if (active()) status.textContent = (retrying ? "正在复核文字 " : "正在本机识别截图 ") + progress + "%…";
       });
       if (!active()) return;
       source.value = text.trim();
+      setSource(true);
       if (source.value) apply(source.value, before);
-      else status.textContent = "没有读到清晰文字。可以换一张截图，或直接粘贴文字。";
+      else showFailure("没有读到清晰文字。可以换一张截图，或直接粘贴文字。");
     }).catch(() => {
-      if (active()) status.textContent = "截图未能识别，请重试、换用 PNG 或 JPG 截图，或直接粘贴文字。";
+      if (active()) showFailure("截图未能识别，请换用 PNG 或 JPG 截图，或直接粘贴文字。");
     }).finally(() => {
       if (active()) setBusy(false);
     });
@@ -169,6 +197,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     const file = imageItem?.getAsFile() || Array.from(clipboard.files || []).find(item => item.type.startsWith("image/"));
     if (file && (!text.trim() || !Object.keys(parse(text).fields).length)) {
       event.preventDefault();
+      if (event.target === targets.amount) openDetails();
       useImage(file);
     } else if (text.trim()) {
       if (directField) {
@@ -176,7 +205,8 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
         if (Object.keys(result.fields).length < 2 && !result.message) return;
       }
       event.preventDefault();
-      useText(text);
+      if (event.target === targets.amount) openDetails();
+      useText(text, true);
     }
   }
   billingForm.addEventListener("paste", handlePaste);
@@ -199,5 +229,5 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     fileInput.value = "";
     if (file) useImage(file);
   });
-  return { reset() { useText(""); } };
+  return { reset() { useText(""); }, expand() { setSource(true); } };
 }
