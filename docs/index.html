@@ -3,295 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#164f43">
+  <meta name="theme-color" content="#f5f7ff">
   <meta name="description" content="按会员和开票方式计算开票金额与补费，填写名称和税号，一键复制开票资料。">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="./assets/printer.webp" type="image/webp">
+  <link rel="preload" href="./assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./calculator.css">
   <title>发票费用计算器</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --page: #f3f6f3;
-      --ink: #182b26;
-      --muted: #536660;
-      --line: #d7e0da;
-      --accent: #14634e;
-      --mint: #edf6ef;
-      --forest: #164f43;
-      --number: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      color: var(--ink);
-      background: var(--page);
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; font-size: 1rem; line-height: 1.5; }
-    button, input, textarea { font: inherit; }
-    button { cursor: pointer; color: inherit; }
-    button:disabled { cursor: default; }
-    button:focus-visible, a:focus-visible, summary:focus-visible {
-      outline: 3px solid #24856d; outline-offset: 3px;
-    }
-    [hidden] { display: none !important; }
-    h1, h2, h3, p, dl, dd { margin: 0; }
-    .wrap { width: min(100% - 3rem, 67rem); margin-inline: auto; }
-    .topbar { background: #fff; border-bottom: 1px solid var(--line); }
-    .topbar .wrap { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: inline-flex; align-items: center; gap: .65rem; font-size: 1.06rem; font-weight: 750; }
-    .brand-mark {
-      width: 2rem; height: 2rem; background: var(--forest); border-radius: .56rem;
-      display: grid; place-items: center;
-    }
-    .slip-icon {
-      position: relative; display: inline-block; width: .89rem; height: 1.12rem;
-      background: #e0f2d2;
-      clip-path: polygon(0 0,100% 0,100% 100%,83% 89%,66% 100%,50% 89%,33% 100%,16% 89%,0 100%);
-    }
-    .slip-icon::before {
-      content: ""; position: absolute; left: 20%; top: 23%; width: 60%; height: 1.5px;
-      background: var(--forest); box-shadow: 0 .23rem var(--forest);
-    }
-    .rules-button {
-      display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
-      min-height: 2.75rem; border: 0; border-radius: .4rem; padding: .35rem .3rem;
-      background: transparent; color: var(--muted); font-weight: 600; font-size: .9rem;
-    }
-    .rules-button:hover { color: var(--accent); }
-    .info-icon {
-      display: inline-grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%;
-      height: 1.03rem; width: 1.03rem; font: 700 .72rem/1 var(--number);
-    }
-    main { padding-top: clamp(1.6rem,4vw,3.15rem); padding-bottom: 3rem; }
-    .intro { margin-bottom: clamp(1.35rem,2.9vw,2.15rem); }
-    h1 { font-size: clamp(2rem,3.2vw,2.8rem); line-height: 1.22; letter-spacing: -.045em; font-weight: 780; }
-    .intro p { margin-top: .5rem; color: var(--muted); font-size: 1rem; }
-    .intro a { color: var(--accent); text-underline-offset: .2em; }
-    .layout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 1.5rem; align-items: start; }
-    .entry-panel, .ticket, .billing-panel {
-      min-width: 0; background: white; border: 1px solid var(--line); border-radius: 1.15rem;
-      box-shadow: 0 3px 12px rgba(27,59,44,.035);
-    }
-    .entry-panel { padding: clamp(1.25rem,2.65vw,2rem); display: grid; gap: 1.6rem; }
-    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-    legend, .field-label { font-weight: 720; font-size: 1.05rem; letter-spacing: .01em; }
-    legend { padding: 0; margin-bottom: .73rem; }
-    .platforms, .extras { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
-    .platform {
-      display: flex; align-items: center; justify-content: center; gap: .55rem;
-      min-height: 2.8rem; padding: .45rem .65rem; border-radius: .66rem; font-weight: 650;
-    }
-    .plans { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
-    .choice { position: relative; display: block; min-width: 0; cursor: pointer; }
-    .radio {
-      position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
-      overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap;
-    }
-    .radio:focus-visible + .option { outline: 3px solid #24856d; outline-offset: 3px; }
-    .option { border: 1px solid var(--line); transition: background-color .12s, border-color .12s; }
-    .choice:hover .option { border-color: #93b2a4; }
-    .radio:checked + .option { background: var(--mint); border-color: #46886f; box-shadow: inset 0 0 0 .5px #46886f; }
-    .plan {
-      position: relative; min-height: 4.45rem; display: flex; flex-direction: column; justify-content: center;
-      padding: .66rem .8rem; border-radius: .68rem; gap: .07rem;
-    }
-    .plan strong { font: 730 1.1rem/1.4 var(--number); letter-spacing: -.025em; }
-    .plan small, .method small { color: var(--muted); font-size: .875rem; }
-    .check {
-      display: none; position: absolute; right: .5rem; top: .5rem; width: .87rem; height: .87rem;
-      background: var(--accent); border-radius: 50%;
-    }
-    .radio:checked + .option .check { display: grid; place-items: center; }
-    .check::before { content: ""; width: .34rem; height: .18rem; border: solid white; border-width: 0 0 1.5px 1.5px; transform: translateY(-.05rem) rotate(-45deg); }
-    .methods { display: grid; gap: .46rem; }
-    .extra {
-      display: flex; align-items: center; gap: .55rem; min-height: 2.8rem; padding: .55rem .7rem;
-      border: 1px solid var(--line); border-radius: .66rem; cursor: pointer; font-weight: 600;
-    }
-    .extra input { flex: none; width: 1.08rem; height: 1.08rem; margin: 0; accent-color: var(--accent); }
-    .extra:has(input:checked) { background: var(--mint); border-color: #46886f; }
-    .extra:focus-within { outline: 2px solid #46886f; outline-offset: 2px; }
-    .extras-hint { margin-top: .45rem; color: var(--muted); font-size: .9rem; }
-    .method {
-      display: flex; align-items: center; gap: .8rem; padding: .65rem .85rem;
-      border-radius: .66rem; line-height: 1.38;
-    }
-    .method strong, .method small { display: block; }
-    .method strong { font-size: 1rem; font-weight: 650; }
-    .method small { margin-top: .08rem; }
-    .dot { flex: none; width: 1.05rem; height: 1.05rem; border: 1.5px solid #9daea5; border-radius: 50%; }
-    .radio:checked + .option .dot { border: .31rem solid var(--accent); background: white; }
-    .amount-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .55rem; }
-    .example {
-      color: var(--accent); background: transparent; border: 0; border-radius: .3rem;
-      padding: .25rem .1rem .25rem .35rem; font-size: .875rem; font-weight: 600;
-    }
-    .example:hover { text-decoration: underline; }
-    .amount-box {
-      display: flex; align-items: center; gap: .65rem; padding: 0 1rem; border: 1px solid #aab9af;
-      border-radius: .65rem; background: #fff; font: 600 1.26rem/1.1 var(--number);
-    }
-    .amount-box:focus-within { border-color: var(--accent); outline: 2px solid #a5cbbc; outline-offset: 1px; }
-    .amount-box.invalid { border-color: #a23e32; }
-    .amount-box input { color: var(--ink); background: transparent; border: 0; outline: none; width: 100%; min-width: 0; padding: .78rem 0; font: inherit; font-variant-numeric: tabular-nums; }
-    input::placeholder { color: #84918a; font-weight: 450; }
-    .error { font-size: .875rem; color: #9c3326; margin-top: .42rem; }
-    .ticket { align-self: start; }
-    .ticket-head {
-      position: relative; isolation: isolate; overflow: hidden; background: var(--forest); color: white;
-      padding: 1.4rem clamp(1.3rem,2.5vw,1.9rem) 1.6rem; border-radius: 1.05rem 1.05rem 0 0;
-    }
-    .ticket-head::after {
-      content: ""; position: absolute; z-index: -1; pointer-events: none; width: 15rem; height: 15rem;
-      right: -6rem; top: -5.4rem; opacity: .7; border-radius: 50%;
-      background: repeating-radial-gradient(ellipse at center,transparent 0 8px,rgba(172,218,180,.22) 8.5px 9.3px,transparent 10px 13px);
-      transform: rotate(-24deg) scaleX(.83);
-    }
-    .ticket-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.55rem; }
-    .ticket-bar h2 { font-size: 1.03rem; font-weight: 650; display: flex; align-items: center; gap: .53rem; }
-    .ticket-bar .slip-icon { width: .82rem; height: 1.02rem; }
-    .ticket-bar .currency { color: #d4e7dd; font: 600 .8rem/1 var(--number); letter-spacing: .09em; }
-    .invoice-label { font-size: .92rem; color: #d9eae0; }
-    .hero-money { display: flex; align-items: baseline; gap: .45rem; margin-top: .2rem; font-family: var(--number); font-variant-numeric: tabular-nums; }
-    .hero-money .symbol { color: #d9eae0; font-size: 1.55rem; font-weight: 500; }
-    .hero-value { min-width: 0; overflow-wrap: anywhere; font-weight: 590; font-size: clamp(2.25rem,4vw,3.3rem); line-height: 1.18; letter-spacing: -.045em; }
-    .hero-value.long { font-size: 2.1rem; }
-    .ticket-body { padding: 1.25rem clamp(1.3rem,2.5vw,1.9rem) 1.5rem; }
-    .fee-row { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; }
-    .fee-row > span:first-child { flex: none; font-size: 1rem; font-weight: 650; }
-    .fee-money { min-width: 0; text-align: right; overflow-wrap: anywhere; color: var(--accent); font: 680 1.68rem/1.4 var(--number); font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
-    .fee-money .symbol { font-size: 1rem; }
-    .seam { position: relative; margin: 1.2rem 0; border-top: 1px dashed #c0cec5; }
-    .seam::before, .seam::after {
-      content: ""; position: absolute; top: -.46rem; width: .46rem; height: .86rem; background: var(--page); border: 1px solid var(--line);
-    }
-    .seam::before { left: calc(-1 * clamp(1.3rem,2.5vw,1.9rem) - 1px); border-left: 0; border-radius: 0 1rem 1rem 0; }
-    .seam::after { right: calc(-1 * clamp(1.3rem,2.5vw,1.9rem) - 1px); border-right: 0; border-radius: 1rem 0 0 1rem; }
-    .lines { display: grid; gap: .65rem; }
-    .lines > div { display: flex; gap: 1rem; justify-content: space-between; align-items: baseline; }
-    .lines dt { color: var(--muted); font-size: .9rem; flex: none; }
-    .lines dd { text-align: right; font-size: .94rem; font-weight: 590; overflow-wrap: anywhere; min-width: 0; }
-    .copy {
-      width: 100%; min-height: 2.8rem; display: flex; align-items: center; justify-content: center; gap: .55rem;
-      margin-top: 1.35rem; padding: .55rem .8rem; background: #e6f2e9; border: 1px solid #b5cfbd;
-      border-radius: .64rem; color: var(--forest); font-weight: 650;
-    }
-    .copy:hover:enabled { background: #d7ebdd; }
-    .copy:disabled { background: #f0f3f0; color: #68786d; border-color: #dbe3dc; }
-    .copy-icon { position: relative; width: 1.03rem; height: 1.03rem; }
-    .copy-icon::before, .copy-icon::after { content: ""; position: absolute; width: .63rem; height: .73rem; border: 1.4px solid currentColor; border-radius: .15rem; }
-    .copy-icon::before { left: 0; top: 0; }
-    .copy-icon::after { right: 0; bottom: 0; background: #e6f2e9; }
-    .copy:disabled .copy-icon::after { background: #f0f3f0; }
-    .billing-link { display: block; width: fit-content; margin: .55rem auto 0; padding: .2rem .4rem; color: var(--accent); font-size: .95rem; text-underline-offset: .2em; }
-    .manual-copy { margin-top: .8rem; font-size: .9rem; }
-    .manual-copy textarea { margin-top: .35rem; width: 100%; min-height: 8.8rem; resize: vertical; border: 1px solid var(--line); border-radius: .35rem; padding: .5rem; }
-    .billing-panel { margin-top: 1.5rem; padding: clamp(1.25rem,2.65vw,2rem); }
-    .billing-panel h2 { font-size: 1.4rem; letter-spacing: -.025em; }
-    .billing-panel header p { margin-top: .25rem; color: var(--muted); }
-    .billing-import {
-      margin-top: 1.15rem; padding: .85rem 1rem; background: #f3f8f3;
-      border: 1px solid #cddfd2; border-radius: .8rem;
-    }
-    .import-heading, .import-footer { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
-    .import-heading label { font-weight: 650; }
-    .import-button {
-      flex: none; min-height: 2.5rem; padding: .35rem .8rem; color: var(--forest);
-      border: 1px solid #b5cfbd; background: #fff; border-radius: .5rem; font-size: .9rem; font-weight: 600;
-    }
-    .import-button:hover { background: var(--mint); }
-    .import-source {
-      width: 100%; display: block; min-height: 4.8rem; margin: .55rem 0 .4rem; padding: .6rem .75rem;
-      border: 1px solid #aab9af; border-radius: .55rem; resize: vertical; color: var(--ink); background: #fff;
-    }
-    .import-source:focus-visible { outline: 2px solid #46886f; outline-offset: 2px; }
-    .import-footer { align-items: baseline; color: var(--muted); font-size: .9rem; }
-    .billing-layout {
-      display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
-      align-items: start; gap: clamp(1.25rem,3.4vw,2.5rem); margin-top: 1.2rem;
-    }
-    .billing-fields { display: grid; gap: .85rem; }
-    .billing-pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(5rem,.32fr); gap: .8rem; }
-    .billing-field { display: grid; min-width: 0; gap: .3rem; }
-    .billing-field label, .message-label { font-size: .94rem; font-weight: 650; }
-    .billing-field input, .billing-field textarea {
-      width: 100%; min-width: 0; min-height: 2.75rem; padding: .53rem .75rem;
-      color: var(--ink); background: #fff; border: 1px solid #aab9af; border-radius: .55rem;
-    }
-    .billing-field textarea { resize: vertical; }
-    .billing-field input:focus-visible, .billing-field textarea:focus-visible, .message-preview:focus-visible { outline: 2px solid #46886f; outline-offset: 2px; }
-    .billing-field input[aria-invalid="true"] { border-color: #a23e32; }
-    .billing-field input[readonly] { font-variant-numeric: tabular-nums; background: #f4f7f4; border-color: var(--line); }
-    .billing-field small { margin-left: .4rem; font-size: .85rem; font-weight: 450; color: var(--muted); }
-    .billing-message {
-      padding: 1.05rem 1.15rem; background: #f3f8f3; border: 1px solid #cddfd2; border-radius: .8rem;
-    }
-    .message-preview {
-      display: block; width: 100%; min-height: 10rem; margin: .7rem 0 0; padding: .65rem .8rem;
-      resize: vertical; border: 1px solid var(--line); border-radius: .45rem; background: white;
-      color: var(--ink); line-height: 1.65; font-variant-numeric: tabular-nums;
-    }
-    .billing-message .copy { margin-top: .8rem; background: var(--forest); border-color: var(--forest); color: white; }
-    .billing-message .copy:hover { background: #104236; }
-    .billing-message .copy-icon::after { background: var(--forest); }
-    .copy-feedback { margin-top: .55rem; color: var(--forest); font-size: .9rem; }
-    .copy-feedback:empty { margin: 0; }
-    .privacy { display: flex; justify-content: center; align-items: center; gap: .5rem; font-size: .84rem; color: var(--muted); margin: 1rem 0 0; }
-    .lock-icon { position: relative; width: .75rem; height: .62rem; border: 1.25px solid currentColor; border-radius: .13rem; margin-top: .18rem; }
-    .lock-icon::before { content: ""; position: absolute; width: .36rem; height: .32rem; left: 50%; top: -.36rem; transform: translateX(-50%); border: 1.25px solid currentColor; border-bottom: 0; border-radius: .3rem .3rem 0 0; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    dialog {
-      position: fixed; inset: 0; width: min(30rem,calc(100% - 2rem)); max-height: calc(100% - 2rem);
-      overflow-y: auto; border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem; margin: auto;
-      background: white; color: var(--ink); box-shadow: 0 1rem 4rem rgba(14,43,31,.18);
-    }
-    dialog:not([open]) { display: none; }
-    dialog::backdrop { background: rgba(12,32,25,.45); }
-    .dialog-bar { display: flex; justify-content: space-between; align-items: center; gap: .7rem; margin-bottom: 1rem; }
-    .dialog-bar h2 { font-size: 1.38rem; }
-    .close { min-height: 2.6rem; border-radius: .5rem; padding: .3rem .7rem; background: var(--mint); border: 1px solid var(--line); color: var(--accent); font-size: .9rem; }
-    .rule-rates {
-      width: 100%; padding: .5rem .85rem; border-spacing: 0; background: var(--mint);
-      color: var(--forest); border-radius: .55rem; font-size: .94rem;
-    }
-    .rule-rates th, .rule-rates td { padding: .25rem .1rem; text-align: left; }
-    .rule-rates th:last-child, .rule-rates td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-    .rule { padding: .95rem 0; border-bottom: 1px solid var(--line); }
-    .rule h3 { font-size: 1rem; margin: 0 0 .15rem; }
-    .rule p, .rounding { color: var(--muted); font-size: .94rem; }
-    .rounding { margin-top: .9rem; }
-    @media (max-width: 760px) {
-      .wrap { width: min(100% - 2rem,36rem); }
-      .topbar .wrap { min-height: 3.45rem; }
-      main { padding-top: 1.55rem; padding-bottom: 2rem; }
-      .layout { grid-template-columns: minmax(0,1fr); gap: 1rem; }
-      .entry-panel { gap: 1.2rem; }
-      .billing-panel { margin-top: 1rem; }
-      .billing-layout { grid-template-columns: minmax(0,1fr); gap: 1.1rem; }
-      .plan { min-height: 4rem; }
-      .ticket-bar { margin-bottom: 1.15rem; }
-    }
-    @media (max-width: 370px) {
-      .wrap { width: calc(100% - 1.25rem); }
-      .entry-panel { padding: 1rem; }
-      .plans { gap: .35rem; }
-      .plan { padding-inline: .5rem; }
-      .plan strong { font-size: 1rem; }
-      .check { width: .7rem; height: .7rem; top: .3rem; right: .3rem; }
-    }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
-  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i class="slip-icon"></i></span>开票助手</div>
-      <button class="rules-button" id="open-rules" type="button" aria-haspopup="dialog">
-        <span class="info-icon" aria-hidden="true">i</span>计算规则
-      </button>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>开票助手</div>
+      <div class="top-actions">
+        <span class="privacy"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#shield-check"></use></svg>资料仅在本机处理</span>
+        <button id="open-rules" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#book-open-text"></use></svg>计算规则</button>
+      </div>
     </div>
   </header>
   <main class="wrap">
-    <div class="intro">
-      <h1>发票费用计算器</h1>
-      <p>输入金额试算费用，也可以直接<a href="#billing-source">粘贴开票资料</a>自动填写。</p>
+    <div class="intro" id="estimate">
+      <div>
+        <h1>发票费用计算器</h1>
+        <p>选择会员和开票方式，输入金额即可试算。</p>
+      </div>
+      <a class="shortcut" href="#billing-source"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#scan-text"></use></svg><span><span class="desktop">粘贴开票资料</span><span class="mobile">粘贴资料</span></span></a>
     </div>
     <noscript><p>请启用浏览器的 JavaScript，以便自动计算金额。</p></noscript>
     <div class="layout">
@@ -301,11 +36,11 @@
           <div class="platforms">
             <label class="choice">
               <input class="radio" type="radio" name="platform" value="GPT" checked>
-              <span class="platform option"><i class="dot" aria-hidden="true"></i>GPT 会员</span>
+              <span class="platform option"><img src="./assets/openai.png" width="22" height="22" alt="">GPT 会员</span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="platform" value="Gemini">
-              <span class="platform option"><i class="dot" aria-hidden="true"></i>Gemini 会员</span>
+              <span class="platform option"><img src="./assets/gemini-color.png" width="22" height="22" alt="">Gemini 会员</span>
             </label>
           </div>
         </fieldset>
@@ -314,44 +49,51 @@
           <div class="plans">
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="plus" checked>
-              <span class="plan option"><strong>Plus</strong><small>基础补费 7%</small><i class="check" aria-hidden="true"></i></span>
+              <span class="plan option"><strong>Plus</strong><small>基础补费 <b>7%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#check"></use></svg></i></span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="pro5">
-              <span class="plan option"><strong>Pro 5x</strong><small>基础补费 6%</small><i class="check" aria-hidden="true"></i></span>
+              <span class="plan option"><strong>Pro 5x</strong><small>基础补费 <b>6%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#check"></use></svg></i></span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="pro20">
-              <span class="plan option"><strong>Pro 20x</strong><small>基础补费 5%</small><i class="check" aria-hidden="true"></i></span>
+              <span class="plan option"><strong>Pro 20x</strong><small>基础补费 <b>5%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#check"></use></svg></i></span>
             </label>
           </div>
         </fieldset>
-        <fieldset>
+        <fieldset aria-describedby="method-hint">
           <legend>开票方式</legend>
           <div class="methods">
             <label class="choice">
               <input class="radio" type="radio" name="method" value="order" checked>
-              <span class="method option"><i class="dot" aria-hidden="true"></i><span><strong>只开订单金额</strong><small>按订单金额开票，补费另付</small></span></span>
+              <span class="method option">只开订单金额</span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="method" value="included">
-              <span class="method option"><i class="dot" aria-hidden="true"></i><span><strong>补费也算进发票</strong><small>发票金额包含订单金额和补费</small></span></span>
+              <span class="method option">补费计入发票</span>
             </label>
             <label class="choice">
               <input class="radio" type="radio" name="method" value="specified">
-              <span class="method option"><i class="dot" aria-hidden="true"></i><span><strong>指定含税开票金额</strong><small>直接填写想开出的票面金额</small></span></span>
+              <span class="method option">指定开票金额</span>
             </label>
           </div>
+          <p class="hint" id="method-hint"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#info"></use></svg><span id="method-description">按订单金额开票，补费另付。</span></p>
         </fieldset>
         <fieldset aria-describedby="extras-hint">
-          <legend>附加开票要求</legend>
+          <legend>附加要求</legend>
           <div class="extras">
-            <label class="extra"><input type="checkbox" name="extra" value="明细盖章">需要明细盖章</label>
-            <label class="extra"><input type="checkbox" name="extra" value="专票">需要专票</label>
+            <label class="extra">
+              <span>明细盖章</span><small aria-hidden="true">+2%</small>
+              <input type="checkbox" name="extra" value="明细盖章">
+            </label>
+            <label class="extra">
+              <span>开具专票</span><small aria-hidden="true">+2%</small>
+              <input type="checkbox" name="extra" value="专票">
+            </label>
           </div>
-          <p class="extras-hint" id="extras-hint">每选一项，补费比例加 2 个百分点。两项都选加 4 个百分点。</p>
+          <p class="sr-only" id="extras-hint">每选一项，补费比例加 2 个百分点。两项都选加 4 个百分点。</p>
         </fieldset>
-        <div>
+        <div class="amount-field">
           <div class="amount-heading">
             <label for="amount" class="field-label" id="amount-label">订单金额</label>
             <button class="example" id="example" type="button">填入示例 ¥140</button>
@@ -359,56 +101,59 @@
           <div class="amount-box" id="amount-box">
             <span aria-hidden="true">¥</span>
             <input type="text" id="amount" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" placeholder="0.00" aria-describedby="amount-error">
+            <span class="currency" aria-label="人民币">CNY</span>
           </div>
           <p id="amount-error" class="error" hidden></p>
         </div>
       </form>
-      <div>
-        <section class="ticket" aria-labelledby="ticket-title" id="ticket">
-          <div class="ticket-head">
-            <div class="ticket-bar">
-              <h2 id="ticket-title"><i class="slip-icon" aria-hidden="true"></i>费用试算单</h2>
-              <span class="currency" aria-label="人民币">CNY</span>
-            </div>
-            <div class="invoice-label">开票金额</div>
-            <div class="hero-money"><span class="symbol">¥</span><strong id="invoice" class="hero-value">—</strong></div>
+      <section class="ticket" aria-label="费用试算单" id="ticket">
+        <div class="ticket-head" id="amounts">
+          <img class="printer" src="./assets/printer.webp" alt="" fetchpriority="high">
+          <div class="ticket-amounts">
+            <h2 id="ticket-title">开票金额</h2>
+            <div class="hero-money"><span class="symbol">¥</span><strong id="invoice">0.00</strong></div>
+            <div class="fee-row">应补费用<strong>¥<span id="fee">0.00</span></strong></div>
           </div>
-          <div class="ticket-body">
-            <div class="fee-row">
-              <span>应补费用</span>
-              <span class="fee-money"><span class="symbol">¥</span> <span id="fee">—</span></span>
-            </div>
-            <div class="seam" aria-hidden="true"></div>
-            <dl class="lines">
-              <div><dt>会员类型</dt><dd id="plan-summary">GPT Plus</dd></div>
-              <div><dt>开票方式</dt><dd id="method-summary">只开订单金额</dd></div>
-              <div><dt>附加开票要求</dt><dd id="extras-summary">无</dd></div>
-              <div><dt>合计补费比例</dt><dd id="rate-summary">7%</dd></div>
-              <div><dt id="input-summary-label">订单金额</dt><dd id="input-summary">待输入</dd></div>
-            </dl>
-            <button class="copy" type="button" id="copy" disabled><i class="copy-icon" aria-hidden="true"></i><span id="copy-label">复制计算结果</span></button>
-            <div class="manual-copy" id="manual-copy" hidden>
-              <label for="copy-text">可长按或选中下方文字复制</label>
-              <textarea id="copy-text" readonly></textarea>
-            </div>
-            <a class="billing-link" href="#billing-title">填写开票资料</a>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-bar">
+            <h2><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#receipt-text"></use></svg>费用明细</h2>
+            <span class="barcode" aria-hidden="true"></span>
           </div>
-        </section>
-        <p class="privacy"><i class="lock-icon" aria-hidden="true"></i>金额仅在你的设备上计算</p>
-      </div>
+          <dl class="lines">
+            <div><dt>会员类型</dt><dd id="plan-summary">GPT Plus</dd></div>
+            <div><dt>开票方式</dt><dd id="method-summary">只开订单金额</dd></div>
+            <div><dt>附加要求</dt><dd id="extras-summary">无</dd></div>
+            <div><dt id="input-summary-label">订单金额</dt><dd id="input-summary">待输入</dd></div>
+            <div><dt>合计补费比例</dt><dd id="rate-summary">7%</dd></div>
+          </dl>
+        </div>
+        <div class="seam" aria-hidden="true"></div>
+        <div class="ticket-footer">
+          <div class="ticket-actions">
+            <button class="secondary" type="button" id="copy" disabled><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#copy"></use></svg><span id="copy-label">复制计算结果</span></button>
+            <a class="primary" href="#billing-title"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#file-pen-line"></use></svg>填写开票资料</a>
+          </div>
+          <div class="manual-copy" id="manual-copy" hidden>
+            <label for="copy-text">可长按或选中下方文字复制</label>
+            <textarea id="copy-text" rows="5" readonly></textarea>
+          </div>
+        </div>
+      </section>
     </div>
     <form class="billing-panel" id="billing-form" aria-labelledby="billing-title" autocomplete="off" novalidate>
       <header>
         <h2 id="billing-title" tabindex="-1">开票资料</h2>
-        <p>核对填写内容后，复制发给开票人。</p>
+        <p>金额和补费自动填入，核对后复制给开票人。</p>
+        <a class="back" href="#estimate"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#calculator"></use></svg>返回试算</a>
       </header>
       <div class="billing-import">
         <div class="import-heading">
-          <label for="billing-source">粘贴开票资料</label>
-          <button type="button" class="import-button" id="pick-billing-image">选择截图</button>
+          <label for="billing-source"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#scan-text"></use></svg>粘贴开票资料</label>
+          <button type="button" class="secondary" id="pick-billing-image"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#image-plus"></use></svg>选择截图</button>
           <input type="file" id="billing-image" accept="image/*" aria-label="开票截图" hidden>
         </div>
-        <textarea class="import-source" id="billing-source" rows="2" spellcheck="false" aria-describedby="import-status" placeholder="在这里粘贴聊天文字或截图，自动识别名称、税号、品名和金额"></textarea>
+        <textarea id="billing-source" rows="2" spellcheck="false" aria-describedby="import-status" placeholder="粘贴聊天文字或截图，自动识别名称、税号、品名和金额"></textarea>
         <div class="import-footer">
           <p id="import-status" role="status">文字和截图都在你的设备上识别。</p>
           <button type="button" class="example" id="clear-billing-source" hidden>清空原文</button>
@@ -434,13 +179,15 @@
               <input id="billing-quantity" type="text" inputmode="decimal" value="1" required>
             </div>
           </div>
-          <div class="billing-field">
-            <label for="billing-total">总金额（元）<small>按开票金额自动填入</small></label>
-            <input id="billing-total" type="text" placeholder="待计算" readonly>
-          </div>
-          <div class="billing-field">
-            <label for="billing-fee">补费（元）</label>
-            <input id="billing-fee" type="text" placeholder="待计算" readonly>
+          <div class="billing-pair totals">
+            <div class="billing-field">
+              <label for="billing-total">总金额（元）</label>
+              <input id="billing-total" type="text" placeholder="待计算" readonly>
+            </div>
+            <div class="billing-field">
+              <label for="billing-fee">补费（元）</label>
+              <input id="billing-fee" type="text" placeholder="待计算" readonly>
+            </div>
           </div>
           <div class="billing-field">
             <label for="billing-note">发票的备注</label>
@@ -448,9 +195,9 @@
           </div>
         </div>
         <div class="billing-message">
-          <label for="billing-preview" class="message-label">发送预览</label>
-          <textarea class="message-preview" id="billing-preview" rows="10" readonly></textarea>
-          <button class="copy" id="billing-copy" type="submit"><i class="copy-icon" aria-hidden="true"></i><span id="billing-copy-label">复制开票资料</span></button>
+          <label for="billing-preview" class="message-label"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#file-text"></use></svg>发送预览</label>
+          <textarea class="message-preview" id="billing-preview" rows="11" readonly></textarea>
+          <button class="primary" id="billing-copy" type="submit"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#copy"></use></svg><span id="billing-copy-label">复制开票资料</span></button>
           <p class="copy-feedback" id="billing-status" role="status"></p>
         </div>
       </div>
@@ -480,6 +227,11 @@
       order: "只开订单金额",
       included: "补费也算进发票",
       specified: "指定含税开票金额"
+    };
+    const methodHints = {
+      order: "按订单金额开票，补费另付。",
+      included: "开票金额包含订单金额和补费。",
+      specified: "直接填写想开出的含税金额，补费另付。"
     };
     const numberFormat = new Intl.NumberFormat("zh-CN");
     const byId = id => document.getElementById(id);
@@ -569,8 +321,10 @@
       const invalid = amount.value.trim() !== "" && cents === null;
       const error = invalid ? "请输入有效的非负金额，最多保留两位小数。" : "";
       const result = cents === null ? null : quote(cents, rate, method);
-      const invoice = result ? money(result.invoice) : "—";
-      const fee = result ? money(result.fee) : "—";
+      const placeholder = invalid ? "—" : "0.00";
+      const invoice = result ? money(result.invoice) : placeholder;
+      const fee = result ? money(result.fee) : placeholder;
+      byId("method-description").textContent = methodHints[method];
       byId("amount-label").textContent = label;
       byId("example").textContent = "填入示例 ¥" + exampleAmount(plan, method);
       byId("amount-error").textContent = error;
@@ -578,7 +332,9 @@
       amount.setAttribute("aria-invalid", String(invalid));
       byId("amount-box").classList.toggle("invalid", invalid);
       byId("invoice").textContent = invoice;
-      byId("invoice").classList.toggle("long", invoice.length > 12);
+      // Reserve the full width for large amounts instead of truncating digits.
+      byId("ticket").classList.toggle("compact", invoice.length > 6);
+      byId("ticket").classList.toggle("long", invoice.length > 9);
       byId("fee").textContent = fee;
       byId("plan-summary").textContent = membership;
       byId("method-summary").textContent = methods[method];
@@ -608,7 +364,7 @@
       event.preventDefault();
       if (copyText) {
         amount.blur();
-        byId("ticket").scrollIntoView({ block: "nearest" });
+        byId("amounts").scrollIntoView({ block: "nearest" });
       }
     });
     byId("example").addEventListener("click", () => {
@@ -698,7 +454,7 @@
     render();
   </script>
   <script type="module">
-    import { enableBillingImport } from "./billing-import.js?v=3";
+    import { enableBillingImport } from "./billing-import.js?v=4";
     enableBillingImport({
       calculator: form,
       billingForm,

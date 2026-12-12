@@ -148,10 +148,10 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     // Run one image worker at a time. A later paste always takes precedence.
     imageQueue = imageQueue.then(async () => {
       if (!active()) return;
-      const { readBillingImage } = await import("./billing-ocr.js");
+      const { readBillingImage } = await import("./billing-ocr.js?v=5");
       if (!active()) return;
-      const text = await readBillingImage(file, active, progress => {
-        if (active()) status.textContent = "正在本机识别截图 " + progress + "%…";
+      const text = await readBillingImage(file, active, (progress, retrying) => {
+        if (active()) status.textContent = (retrying ? "正在放大核对小字 " : "正在本机识别截图 ") + progress + "%…";
       });
       if (!active()) return;
       source.value = text.trim();

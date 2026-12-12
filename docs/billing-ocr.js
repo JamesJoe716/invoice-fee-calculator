@@ -24,9 +24,18 @@ async function prepareImage(file) {
   }
 }
 
+// Only retry a small crop if the buyer labels are unclear. Use one complete
+// reading so that fields from competing OCR results are never combined.
+function buyerLabels(text) {
+  const compact = text.replace(/[ \t]+/g, "");
+  return Number(/(?:名称|全称|抬头)[:：]/.test(compact)) +
+    Number(/(?:税号|识别号|信用代码)[:：]/.test(compact));
+}
+
 export async function readBillingImage(file, active, onProgress) {
   const canvas = await prepareImage(file);
   let worker;
+  let retrying = false;
   try {
     if (!active()) return "";
     const { default: Tesseract } = await import("./ocr-v7/tesseract.esm.min.js");
@@ -42,14 +51,28 @@ export async function readBillingImage(file, active, onProgress) {
         workerBlobURL: false,
         errorHandler: reject,
         logger(event) {
-          if (event.status === "recognizing text") onProgress(Math.round(event.progress * 100));
+          if (event.status === "recognizing text") onProgress(Math.round(event.progress * 100), retrying);
         }
       }).then(resolve, reject);
     });
     if (!active()) return "";
     await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT });
-    const result = await worker.recognize(canvas);
-    return result.data.text;
+    const original = (await worker.recognize(canvas)).data.text;
+    const labels = buyerLabels(original);
+    if (!active() || canvas.width > 720 || canvas.height > 720 || labels === 2) return original;
+    retrying = true;
+    const zoom = document.createElement("canvas");
+    zoom.width = canvas.width * 2;
+    zoom.height = canvas.height * 2;
+    try {
+      zoom.getContext("2d").drawImage(canvas, 0, 0, zoom.width, zoom.height);
+      const retry = (await worker.recognize(zoom)).data.text;
+      return buyerLabels(retry) > labels ? retry : original;
+    } catch {
+      return original;
+    } finally {
+      zoom.width = zoom.height = 1;
+    }
   } finally {
     canvas.width = canvas.height = 1;
     if (worker) await worker.terminate();
