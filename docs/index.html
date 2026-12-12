@@ -6,14 +6,21 @@
   <meta name="theme-color" content="#f5f7ff">
   <meta name="description" content="按会员和开票方式计算开票金额与补费，填写名称和税号，一键复制开票资料。">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/mark.svg" as="image">
   <link rel="preload" href="./assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./calculator.css?v=3">
+  <link rel="stylesheet" href="./calculator.css?v=4">
   <title>发票费用计算器</title>
 </head>
 <body>
+  <button id="site-opening" type="button" aria-label="跳过开场动画">
+    <span class="ticket-half upper" aria-hidden="true"></span>
+    <span class="ticket-half lower" aria-hidden="true"></span>
+    <span class="tear-line" aria-hidden="true"><span class="spark"></span></span>
+    <span class="skip-label">跳过 <span aria-hidden="true">»</span></span>
+  </button>
   <header class="topbar">
     <div class="wrap">
-      <div class="brand"><img class="brand-mark" src="./assets/mark.svg" width="38" height="38" alt="">开票助手</div>
+      <button class="brand" id="replay-opening" type="button" disabled><img class="brand-mark" src="./assets/mark.svg" width="38" height="38" alt="">开票助手</button>
       <div class="top-actions">
         <span class="privacy"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#shield-check"></use></svg>资料仅在本机处理</span>
         <a href="#billing-source" class="fast-fill"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#scan-text"></use></svg>粘贴 / 识图</a>
@@ -21,6 +28,64 @@
       </div>
     </div>
   </header>
+  <script id="opening-script">
+    // Decide before the first paint, independently of the calculator and OCR modules.
+    (() => {
+      const root = document.documentElement;
+      const skip = document.getElementById("site-opening");
+      const brand = document.getElementById("replay-opening");
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      const seen = "invoice-fee-calculator:opening-seen";
+      const interruptions = ["keydown", "scroll", "pagehide", "hashchange", "resize"];
+      let timer;
+
+      function finish() {
+        clearTimeout(timer);
+        delete root.dataset.opening;
+        for (const event of interruptions) window.removeEventListener(event, finish);
+      }
+
+      function play() {
+        if (motion.matches || "opening" in root.dataset) return;
+        const rect = brand.getBoundingClientRect();
+        const zoom = Math.min(2.5, innerWidth * .64 / rect.width, innerHeight * .18 / rect.height);
+        brand.style.setProperty("--start-x", innerWidth / 2 - rect.left - rect.width / 2 + "px");
+        brand.style.setProperty("--start-y", innerHeight * .46 - rect.top - rect.height / 2 + "px");
+        brand.style.setProperty("--start-scale", String(Math.max(1, zoom)));
+        // Never leave a cover over the form if animations are interrupted.
+        timer = setTimeout(finish, 1850);
+        root.dataset.opening = "";
+        for (const event of interruptions) window.addEventListener(event, finish);
+      }
+
+      function updateMotion() {
+        if (motion.matches) finish();
+        brand.disabled = motion.matches;
+        brand.title = motion.matches ? "" : "重播开场动画";
+        brand.setAttribute("aria-label", motion.matches ? "开票助手" : "开票助手，重播开场动画");
+      }
+
+      updateMotion();
+      motion.addEventListener?.("change", updateMotion);
+      brand.addEventListener("click", play);
+      skip.addEventListener("click", finish);
+      skip.addEventListener("animationend", event => {
+        if (event.target === skip) finish();
+      });
+      if (motion.matches || location.hash || scrollY > 0) return;
+      for (const name of ["localStorage", "sessionStorage"]) {
+        try {
+          const storage = window[name];
+          if (storage.getItem(seen)) return;
+          storage.setItem(seen, "1");
+        } catch {
+          continue;
+        }
+        play();
+        break;
+      }
+    })();
+  </script>
   <main class="wrap">
     <nav class="workspace-nav" aria-label="开票流程">
       <a id="view-estimate" href="#estimate" aria-current="page"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#calculator"></use></svg>费用试算</a>

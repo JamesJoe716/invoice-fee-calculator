@@ -63,8 +63,10 @@ button:enabled:active, a:active { transform: translateY(1px); }
 }
 .topbar .wrap { min-height: 68px; }
 .brand, .privacy, .top-actions { display: flex; align-items: center; }
-.brand { gap: 11px; font-size: 20px; font-weight: 750; letter-spacing: .02em; }
+.brand { gap: 11px; font-size: 20px; font-weight: 750; letter-spacing: .02em; border-radius: 10px; transition: none; }
 .brand-mark { display: block; filter: drop-shadow(0 3px 5px #3653ea2e); }
+#site-opening { display: none; }
+.brand:disabled { color: inherit; background: none; }
 .top-actions { gap: 24px; }
 .privacy { gap: 6px; color: var(--muted); font-size: 14px; }
 .privacy .icon { width: 17px; height: 17px; color: #6179a0; }
@@ -982,4 +984,203 @@ td:last-child { color: var(--blue); font-weight: 650; }
   .billing-import { padding-inline: 8px; }
   #preview-toggle .icon { display: none; }
   #rate-breakdown { font-size: 12px; padding-left: 6px; }
+}
+
+/* One continuous ticket opens onto the real calculator. Keep the normal layout
+   under it so skipping is immediate and never changes the contents of the form. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-opening] #site-opening {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    color: white;
+    transform: none;
+    transition: none;
+    animation: opening-cover 1480ms linear both;
+  }
+  @keyframes opening-cover {
+    0%, 74% { visibility: visible; }
+    75%, 100% { visibility: hidden; }
+  }
+  .ticket-half {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 60%;
+    background:
+      radial-gradient(ellipse 88% 93% at 0 0, #68cbff96, transparent 70%),
+      radial-gradient(ellipse 60% 66% at 7% 100%, #1428a69c, transparent 88%),
+      radial-gradient(ellipse 80% 104% at 100% 110%, #c788ffb0, transparent 70%),
+      radial-gradient(ellipse 60% 94% at 100% 0, #8f81ffbb, transparent 68%),
+      linear-gradient(130deg, #2356e1, #2b46e3 49%, #6955ed);
+    mask:
+      radial-gradient(circle 16px at left 60%, transparent 94%, #000 100%) left / 51% 100% no-repeat,
+      radial-gradient(circle 16px at right 60%, transparent 94%, #000 100%) right / 51% 100% no-repeat;
+    animation: tear-open 530ms 580ms ease-in-out both;
+  }
+  .ticket-half.upper {
+    clip-path: inset(0 0 calc(40% - 1px) 0);
+    --exit: translateY(calc(-61% - 3vw)) skewY(-2.7deg);
+  }
+  .ticket-half.lower {
+    clip-path: inset(60% 0 0);
+    --exit: translateY(calc(42% + 3.5vw)) skewY(3.5deg);
+  }
+  @keyframes tear-open { to { transform: var(--exit); } }
+  .ticket-half::before, .ticket-half::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .ticket-half::before {
+    background: radial-gradient(#fff3 .75px, transparent 1px) 0 0 / 20px 20px;
+    mask-image: radial-gradient(ellipse at 50% 48%, transparent 20%, #000 95%);
+  }
+  .ticket-half::after {
+    inset: -22%;
+    background:
+      repeating-radial-gradient(ellipse 73% 91% at 22% -22%, transparent 0 9px, #f2faff55 9.5px, transparent 10.5px),
+      repeating-radial-gradient(ellipse 75% 90% at 80% 122%, transparent 0 9px, #f2faff55 9.5px, transparent 10.5px);
+    mask-image: linear-gradient(transparent, #000 23%, transparent 43% 57%, #000 77%, transparent);
+    animation: paper-lines 1050ms ease-out both;
+  }
+  @keyframes paper-lines {
+    from { transform: scale(1.12) rotate(8deg); }
+    to { transform: rotate(17deg); }
+  }
+  .tear-line {
+    position: absolute;
+    inset: calc(60% - 1px) 23px auto;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #eef8ff55 0 7px, transparent 7px 14px);
+    animation: opening-fade 105ms 575ms both;
+  }
+  .tear-line::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, #f6faffdc 0 7px, transparent 7px 14px);
+    animation: perforate 380ms 230ms ease-in-out both;
+  }
+  @keyframes perforate {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  .spark {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    margin: -5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff5a9;
+    box-shadow: 0 0 12px 4px #ffe376, 0 0 42px 14px #fff8;
+    animation: cut-across 380ms 230ms ease-in-out both, sparkle 420ms 218ms both;
+  }
+  .spark::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 4px;
+    width: clamp(48px, 16vw, 160px);
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #fff6c9);
+  }
+  .spark::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    background: #fff9e4;
+    clip-path: polygon(50% 0, 57% 41%, 100% 50%, 57% 59%, 50% 100%, 43% 59%, 0 50%, 43% 41%);
+  }
+  @keyframes cut-across { to { transform: translateX(calc(100vw - 46px)); } }
+  @keyframes sparkle { 0%, 100% { opacity: 0; } 20%, 76% { opacity: 1; } }
+  .skip-label {
+    position: absolute;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right));
+    padding: 6px 13px;
+    background: #1e238061;
+    border-radius: 99px;
+    font-size: 14px;
+    animation: opening-fade 180ms 465ms both;
+  }
+  @keyframes opening-fade { to { opacity: 0; } }
+
+  /* Animate the header itself so the landing point follows every breakpoint. */
+  [data-opening] .brand {
+    position: relative;
+    z-index: 21;
+    pointer-events: none;
+    animation: fly-home 1150ms both, brand-color 1150ms linear both;
+  }
+  @keyframes fly-home {
+    0% {
+      opacity: 0;
+      transform: translate(var(--start-x), calc(var(--start-y) + 20px)) scale(calc(var(--start-scale) * .77));
+    }
+    15% { opacity: 1; }
+    28%, 50% {
+      transform: translate(var(--start-x), var(--start-y)) scale(var(--start-scale));
+      animation-timing-function: cubic-bezier(.55, 0, .24, 1);
+    }
+    100% { transform: translate(0, 0) scale(1); }
+  }
+  @keyframes brand-color {
+    0%, 82% { color: white; text-shadow: 0 1px 4px #183da54d; }
+    84.5%, 100% { color: var(--ink); text-shadow: none; }
+  }
+  [data-opening] .brand-mark {
+    border-radius: 30%;
+    animation: opening-glow 1100ms both;
+  }
+  @keyframes opening-glow {
+    0%, 65% { box-shadow: 0 0 0 .5px #fff9, 0 3px 13px #18238736; }
+    100% { box-shadow: none; }
+  }
+  [data-opening] :is(.top-actions, .workspace-nav, .intro, .entry-panel, .entry-panel > *, .ticket,
+                    .ticket-head, .ticket-body, .ticket-footer, .printer, .billing-panel) {
+    animation: arrive 445ms 650ms cubic-bezier(.18, .73, .25, 1) backwards;
+  }
+  @keyframes arrive {
+    from { opacity: 0; translate: var(--from, 0 16px); scale: var(--zoom, 1); }
+  }
+  [data-opening] .entry-panel { --from: max(-34px, -3.75vw) 21px; --zoom: .94; animation-delay: 575ms; animation-duration: 625ms; }
+  [data-opening] .entry-panel > * { --from: 0 14px; --zoom: 1; }
+  [data-opening] .entry-panel > :nth-child(2) { animation-delay: 710ms; }
+  [data-opening] .entry-panel > :nth-child(3) { animation-delay: 775ms; }
+  [data-opening] .entry-panel > :nth-child(4) { animation-delay: 840ms; }
+  [data-opening] .entry-panel > :nth-child(5) { animation-delay: 905ms; }
+  [data-opening] .ticket { --from: min(35px, 3.75vw) 25px; --zoom: .92; animation-delay: 595ms; animation-duration: 655ms; }
+  [data-opening] .ticket-head { --from: 0 -11px; --zoom: .99; animation-delay: 580ms; animation-duration: 655ms; }
+  [data-opening] .printer { --from: 14px 18px; --zoom: .85; animation-delay: 820ms; animation-duration: 550ms; }
+  [data-opening] :is(.ticket-body, .ticket-footer, .billing-panel) {
+    --from: 0 19px;
+    --zoom: 1;
+    animation-delay: 710ms;
+    animation-duration: 650ms;
+  }
+  [data-opening] :is(.top-actions, .workspace-nav, .intro) { animation-delay: 940ms; animation-duration: 365ms; }
+  [data-opening] .top-actions { --from: 0 -15px; }
+  [data-opening] .ticket-amounts::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 27%, #fff3 47%, transparent 65%);
+    pointer-events: none;
+    animation: ticket-shine 410ms 1070ms ease-in-out both;
+  }
+  @keyframes ticket-shine {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+}
+@media (max-width: 749px) and (prefers-reduced-motion: no-preference) {
+  .ticket-half::after { opacity: .65; }
+  /* A transform here would trap the fixed mobile action bar inside the form. */
+  [data-opening] :is(.ticket-footer, .billing-panel) { animation-name: fade-in; }
 }
