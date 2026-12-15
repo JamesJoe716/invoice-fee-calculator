@@ -1,5 +1,5 @@
-import { plans, methods, methodHints, parseCents, calculate, money, exampleAmount, guideAmounts } from "./quote.js?v=2";
-import { enableBillingImport } from "./billing-import.js?v=6";
+import { plans, methods, methodHints, parseCents, calculate, money, exampleAmount, guideAmounts } from "./quote.js?v=3";
+import { enableBillingImport } from "./billing-import.js?v=7";
 import { billingReview } from "./billing-review.js";
 import { mobileFlow } from "./mobile-flow.js";
 
@@ -52,8 +52,12 @@ function setBusy(value) {
 function render() {
   const { platform, plan, method } = form.elements;
   for (const input of plan) {
-    input.labels[0].querySelector("strong").textContent = plans[input.value].names[platform.value];
+    const name = plans[input.value].names[platform.value];
+    const label = input.labels[0];
+    input.disabled = label.hidden = !name;
+    if (name) label.querySelector("strong").textContent = name;
   }
+  if (!plans[plan.value]?.names[platform.value]) plan.value = "plus";
   const tier = plans[plan.value];
   const selected = extras.filter(option => option.checked);
   const rate = tier.rate + selected.length * 2;
@@ -376,7 +380,7 @@ function connectDialog(dialog, button) {
 
 for (const plan of Object.values(plans)) {
   const row = get("rule-rates").insertRow();
-  for (const value of [plan.names.GPT, plan.names.Gemini, plan.rate + "%"]) {
+  for (const value of [plan.names.GPT, plan.names.Gemini ?? "—", plan.rate + "%"]) {
     row.insertCell().textContent = value;
   }
 }

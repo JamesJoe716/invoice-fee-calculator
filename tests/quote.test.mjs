@@ -17,11 +17,22 @@ test("a specified invoice total is never presented as an order comparison", () =
   assert.deepEqual(calculate(20000n, 7, "specified"), { invoice: 20000n, fee: 1400n, comparison: null });
 });
 
-test("all 72 combinations keep the selected fee and comparison consistent, including half cents", () => {
+test("Pro500 is exclusive to GPT and charges 4% of the invoice", () => {
+  const plan = plans.pro500;
+  assert.deepEqual(plan.names, { GPT: "Pro500" });
+  assert.equal(plan.rate, 4);
+  const amount = parseCents("500");
+  const result = calculate(amount, plan.rate, "order");
+  assert.deepEqual(result.comparison.order, { invoice: 50000n, fee: 2000n });
+  assert.deepEqual(result.comparison.included, { invoice: 52083n, fee: 2083n });
+  assert.equal(calculate(amount, plan.rate, "specified").fee, 2000n);
+});
+
+test("all 84 combinations keep the selected fee and comparison consistent, including half cents", () => {
   let count = 0;
   for (const plan of Object.values(plans)) {
-    for (const platform of ["GPT", "Gemini"]) {
-      assert.ok(plan.names[platform]);
+    for (const name of Object.values(plan.names)) {
+      assert.ok(name);
       for (const method of ["order", "included", "specified"]) {
         for (const extra of [0, 2, 2, 4]) {
           const rate = plan.rate + extra;
@@ -37,7 +48,7 @@ test("all 72 combinations keep the selected fee and comparison consistent, inclu
       }
     }
   }
-  assert.equal(count, 72);
+  assert.equal(count, 84);
   assert.equal(parseCents("1,234.56"), 123456n);
   assert.equal(parseCents("140.005"), null);
   assert.equal(parseCents(""), null);

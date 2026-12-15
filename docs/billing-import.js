@@ -36,7 +36,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     special: calculator.querySelector('[value="专票"]')
   };
   const names = { name: "名称", tax: "税号", item: "品名", quantity: "数量", note: "备注", seal: "明细盖章", special: "专票", plan: "会员类型" };
-  const membershipKey = name => name.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const membershipKey = name => name.normalize("NFKC").toLowerCase().replace(/\s+/g, "").replace(/^chatgpt/, "gpt");
   const memberships = new Map();
   for (const [plan, tier] of Object.entries(plans)) {
     for (const [platform, name] of Object.entries(tier.names)) {

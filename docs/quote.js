@@ -1,7 +1,8 @@
 export const plans = {
   plus: { names: { GPT: "Plus", Gemini: "Pro" }, rate: 7, orderExample: "140", invoiceExample: "200" },
   pro5: { names: { GPT: "Pro 5x", Gemini: "Ultra 5x" }, rate: 6, orderExample: "610", invoiceExample: "800" },
-  pro20: { names: { GPT: "Pro 20x", Gemini: "Ultra 20x" }, rate: 5, orderExample: "1010", invoiceExample: "1200" }
+  pro20: { names: { GPT: "Pro 20x", Gemini: "Ultra 20x" }, rate: 5, orderExample: "1010", invoiceExample: "1200" },
+  pro500: { names: { GPT: "Pro500" }, rate: 4, orderExample: "500", invoiceExample: "1000" }
 };
 export const methods = {
   order: "只开订单金额",

@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/mark.svg" as="image">
   <link rel="preload" href="./assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./calculator.css?v=4">
+  <link rel="stylesheet" href="./calculator.css?v=5">
   <title>发票费用计算器</title>
 </head>
 <body>
@@ -141,6 +141,10 @@
             <label class="choice">
               <input class="radio" type="radio" name="plan" value="pro20">
               <span class="plan option"><strong>Pro 20x</strong><small>基础补费 <b>5%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#check"></use></svg></i></span>
+            </label>
+            <label class="choice">
+              <input class="radio" type="radio" name="plan" value="pro500">
+              <span class="plan option"><strong>Pro500</strong><small>基础补费 <b>4%</b></small><i class="check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#check"></use></svg></i></span>
             </label>
           </div>
         </fieldset>
@@ -383,6 +387,6 @@
     <div class="rule"><h3>指定含税开票金额</h3><p>开票金额等于你指定的金额。应补费用 = 指定金额 × 补费比例。</p></div>
     <p class="rounding">结果四舍五入到分。补费计入发票时，先将开票金额取到分，再减去订单金额。</p>
   </dialog>
-  <script type="module" src="./calculator.js?v=2"></script>
+  <script type="module" src="./calculator.js?v=3"></script>
 </body>
 </html>
