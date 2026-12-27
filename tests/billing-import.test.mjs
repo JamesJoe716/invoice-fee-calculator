@@ -1,6 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prepareImport } from "../docs/billing-import.js";
+import { createMembershipLookup, prepareImport } from "../docs/billing-import.js";
+import { plans } from "../docs/quote.js";
+
+test("current and legacy GPT names select the same tier without renaming Gemini", () => {
+  const lookup = createMembershipLookup(plans);
+  for (const [name, legacy, rate, gemini] of [
+    ["Pro100", "Pro 5x", 6, "Ultra 5x"],
+    ["Pro200", "Pro 20x", 5, "Ultra 20x"],
+    ["Pro500", "Pro 50x", 4, undefined]
+  ]) {
+    const current = lookup("GPT " + name);
+    assert.equal(current.platform, "GPT");
+    const tier = plans[current.plan];
+    assert.equal(tier.names.GPT, name);
+    assert.equal(tier.rate, rate);
+    assert.equal(tier.names.Gemini, gemini);
+    for (const input of [name, "GPT " + legacy, "ChatGPT " + legacy, legacy.replace(" ", "").toLowerCase()]) {
+      assert.deepEqual(lookup(input), current);
+    }
+    if (gemini) assert.deepEqual(lookup("Gemini " + gemini), { platform: "Gemini", plan: current.plan });
+    assert.equal(lookup("Gemini " + name), undefined);
+  }
+});
 
 const defaults = {
   name: "", tax: "", item: "技术服务", quantity: "1", note: "", amount: "",

@@ -21,6 +21,19 @@ export function prepareImport(current, fields, defaults) {
   return { switched, values: switched ? { ...defaults, ...incoming } : incoming };
 }
 
+export function createMembershipLookup(plans) {
+  const key = name => name.normalize("NFKC").toLowerCase().replace(/\s+/g, "")
+    .replace(/^chatgpt/, "gpt").replace(/^pro(?=\d)/, "gptpro");
+  const memberships = new Map();
+  for (const [plan, tier] of Object.entries(plans)) {
+    for (const [platform, name] of Object.entries(tier.names)) {
+      memberships.set(key(platform + name), { platform, plan });
+    }
+    if (tier.legacyGPT) memberships.set(key("GPT" + tier.legacyGPT), { platform: "GPT", plan });
+  }
+  return name => memberships.get(key(name));
+}
+
 export function enableBillingImport({ calculator, billingForm, plans, formatAmount, onImport, setBusy, openDetails }) {
   const find = id => document.getElementById(id);
   const source = find("billing-source");
@@ -36,13 +49,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     special: calculator.querySelector('[value="专票"]')
   };
   const names = { name: "名称", tax: "税号", item: "品名", quantity: "数量", note: "备注", seal: "明细盖章", special: "专票", plan: "会员类型" };
-  const membershipKey = name => name.normalize("NFKC").toLowerCase().replace(/\s+/g, "").replace(/^chatgpt/, "gpt");
-  const memberships = new Map();
-  for (const [plan, tier] of Object.entries(plans)) {
-    for (const [platform, name] of Object.entries(tier.names)) {
-      memberships.set(membershipKey(platform + name), { platform, plan });
-    }
-  }
+  const lookupMembership = createMembershipLookup(plans);
   const snapshot = () => Object.fromEntries(Object.keys(targets).map(key => [key, read(key)]));
   // Default form values can differ from a browser-restored draft.
   const defaults = Object.fromEntries(Object.entries(targets).map(([key, field]) => {
@@ -71,7 +78,7 @@ export function enableBillingImport({ calculator, billingForm, plans, formatAmou
     const result = parseBillingText(text, formatAmount, fromImage);
     const { membership, ...fields } = result.fields;
     if (membership) {
-      const selection = memberships.get(membershipKey(membership));
+      const selection = lookupMembership(membership);
       if (selection) Object.assign(fields, selection);
       else result.message += "请手动选择会员平台和档位。";
     }
